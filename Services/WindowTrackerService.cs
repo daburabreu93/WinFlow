@@ -17,6 +17,7 @@ public class WindowTrackerService : IDisposable
     private readonly Win32.WinEventDelegate _winEventCallback;
     private readonly List<IntPtr> _hooks = [];
     private readonly uint _ownPid = (uint)Environment.ProcessId;
+    private IntPtr _activeInputSwitchHwnd;
 
     public ActiveWindowInfo CurrentActiveWindow { get; private set; } = new();
     public List<DockItem> CurrentDockItems { get; private set; } = [];
@@ -102,11 +103,87 @@ public class WindowTrackerService : IDisposable
     private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
     {
         if (idObject != 0 || hwnd == IntPtr.Zero) return;
+
+        // Intercept Windows 11 Win+Space Input/Language Switcher and center it cleanly on screen (macOS/Spotlight style)
+        if (eventType == Win32.EVENT_OBJECT_SHOW ||
+            eventType == Win32.EVENT_OBJECT_CREATE ||
+            eventType == Win32.EVENT_SYSTEM_FOREGROUND)
+        {
+            string cls = GetClassName(hwnd);
+            if (cls.Equals("Shell_InputSwitchTopLevelWindow", StringComparison.OrdinalIgnoreCase) ||
+                cls.Equals("Shell_InputSwitchTopLevelWorkspace", StringComparison.OrdinalIgnoreCase))
+            {
+                CenterInputSwitcherWindow(hwnd);
+                TrackAndCenterInputSwitcher(hwnd);
+                return;
+            }
+        }
+
         _dispatcher.BeginInvoke(() =>
         {
             _debounceTimer.Stop();
             _debounceTimer.Start();
         });
+    }
+
+    private void TrackAndCenterInputSwitcher(IntPtr hwnd)
+    {
+        if (_activeInputSwitchHwnd == hwnd) return;
+        _activeInputSwitchHwnd = hwnd;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                // Keep centered while Win+Space is held (exits immediately when released -> 0% idle CPU)
+                for (int i = 0; i < 400; i++)
+                {
+                    await Task.Delay(25);
+                    if (!Win32.IsWindow(hwnd) || !Win32.IsWindowVisible(hwnd))
+                        break;
+                    CenterInputSwitcherWindow(hwnd);
+                }
+            }
+            catch { }
+            finally
+            {
+                if (_activeInputSwitchHwnd == hwnd)
+                    _activeInputSwitchHwnd = IntPtr.Zero;
+            }
+        });
+    }
+
+    private static void CenterInputSwitcherWindow(IntPtr hwnd)
+    {
+        try
+        {
+            if (hwnd == IntPtr.Zero || !Win32.IsWindow(hwnd) || !Win32.IsWindowVisible(hwnd)) return;
+            if (!Win32.GetWindowRect(hwnd, out var rect)) return;
+
+            int w = rect.Right - rect.Left;
+            int h = rect.Bottom - rect.Top;
+            if (w < 40 || h < 30) return;
+
+            // Center cleanly on the monitor where Windows opened the Input Switcher (keeps native DPI crisp)
+            var screen = System.Windows.Forms.Screen.FromRectangle(
+                new System.Drawing.Rectangle(rect.Left, rect.Top, w, h));
+
+            int targetX = screen.Bounds.Left + (screen.Bounds.Width - w) / 2;
+            int targetY = screen.Bounds.Top + (screen.Bounds.Height - h) / 2;
+
+            if (Math.Abs(rect.Left - targetX) > 2 || Math.Abs(rect.Top - targetY) > 2)
+            {
+                Win32.SetWindowPos(
+                    hwnd,
+                    IntPtr.Zero,
+                    targetX,
+                    targetY,
+                    0,
+                    0,
+                    Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
+            }
+        }
+        catch { }
     }
 
     public void RefreshNow()
@@ -138,6 +215,9 @@ public class WindowTrackerService : IDisposable
         string className = GetClassName(fg);
         if (className is "Progman" or "WorkerW")
             return new ActiveWindowInfo { Handle = fg, AppName = "Escritorio", WindowTitle = "Escritorio", ProcessId = pid };
+        if (className.Equals("Shell_InputSwitchTopLevelWindow", StringComparison.OrdinalIgnoreCase) ||
+            className.Equals("Shell_InputSwitchTopLevelWorkspace", StringComparison.OrdinalIgnoreCase))
+            return CurrentActiveWindow;
 
         string title = GetWindowTitle(fg);
         string? exePath = Win32.GetProcessPath(pid);
