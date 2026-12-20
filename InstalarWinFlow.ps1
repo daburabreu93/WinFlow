@@ -55,6 +55,7 @@ try {
     $shell = New-Object -ComObject WScript.Shell
     $sc = $shell.CreateShortcut($lnkPath)
     $sc.TargetPath = $targetExe
+    $sc.IconLocation = "$targetExe,0"
     $sc.WorkingDirectory = $installDir
     $sc.Description = "WinFlow - Barra superior y Dock Fluent para Windows 11"
     $sc.Save()

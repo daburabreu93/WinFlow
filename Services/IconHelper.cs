@@ -14,6 +14,20 @@ namespace MacBar.Services;
 public static class IconHelper
 {
     private static readonly ConcurrentDictionary<string, ImageSource?> PathIconCache = new(StringComparer.OrdinalIgnoreCase);
+    private static ImageSource? _appLogoIcon;
+
+    public static ImageSource? GetAppLogoIcon()
+    {
+        if (_appLogoIcon is not null) return _appLogoIcon;
+        try
+        {
+            var bmp = BitmapFrame.Create(new Uri("pack://application:,,,/Assets/WinFlow.ico", UriKind.Absolute));
+            if (bmp.CanFreeze) bmp.Freeze();
+            _appLogoIcon = bmp;
+            return _appLogoIcon;
+        }
+        catch { return null; }
+    }
 
     [ComImport]
     [Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]

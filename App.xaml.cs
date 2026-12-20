@@ -237,10 +237,21 @@ public partial class App : System.Windows.Application
 
     private void SetupTrayIcon()
     {
+        System.Drawing.Icon trayIco = SystemIcons.Application;
+        try
+        {
+            var res = GetResourceStream(new Uri("pack://application:,,,/Assets/WinFlow.ico", UriKind.Absolute));
+            if (res?.Stream is not null)
+                trayIco = new System.Drawing.Icon(res.Stream);
+            else if (!string.IsNullOrEmpty(Environment.ProcessPath))
+                trayIco = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath) ?? SystemIcons.Application;
+        }
+        catch { }
+
         _trayIcon = new Forms.NotifyIcon
         {
             Text = "WinFlow — Ctrl+Alt+T para barra de Windows",
-            Icon = SystemIcons.Application,
+            Icon = trayIco,
             Visible = true
         };
 

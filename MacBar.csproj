@@ -9,6 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\WinFlow.ico</ApplicationIcon>
     <AssemblyName>WinFlow</AssemblyName>
     <RootNamespace>MacBar</RootNamespace>
     <Product>WinFlow</Product>
@@ -23,5 +24,9 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\WinFlow.ico" />
+  </ItemGroup>
 
 </Project>

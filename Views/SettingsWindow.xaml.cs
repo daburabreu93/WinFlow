@@ -25,6 +25,7 @@ public partial class SettingsWindow : Window
         _configService = configService;
         _themeService = themeService;
         _taskbarService = taskbarService;
+        Icon = IconHelper.GetAppLogoIcon();
 
         SourceInitialized += (_, _) => UpdateTitleBarTheme();
         _themeService.ThemeChanged += _ => Dispatcher.BeginInvoke(UpdateTitleBarTheme);

@@ -29,6 +29,7 @@ public class AboutWindow : Window
             : System.Windows.Forms.Screen.PrimaryScreen!);
 
         Title = "Acerca de WinFlow";
+        Icon = IconHelper.GetAppLogoIcon();
         Width = 410;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
