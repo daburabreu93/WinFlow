@@ -53,6 +53,8 @@ public partial class SettingsWindow : Window
         StartWithWindowsCheck.IsChecked = cfg.StartWithWindows;
         MagnificationCheck.IsChecked = cfg.DockMagnification;
         AutoHideDockCheck.IsChecked = cfg.DockAutoHide;
+        ShowDockAppLauncherCheck.IsChecked = cfg.ShowDockAppLauncher;
+        ShowDockVirtualDesktopsCheck.IsChecked = cfg.ShowDockVirtualDesktops;
         IconSizeSlider.Value = Math.Clamp(cfg.DockIconSize, 36, 64);
         MaxScaleSlider.Value = Math.Clamp(cfg.DockMaxScale, 1.1, 1.75);
         CornerRadiusSlider.Value = Math.Clamp(cfg.DockCornerRadius, 4, 22);
@@ -105,6 +107,8 @@ public partial class SettingsWindow : Window
         cfg.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         cfg.DockMagnification = MagnificationCheck.IsChecked == true;
         cfg.DockAutoHide = AutoHideDockCheck.IsChecked == true;
+        cfg.ShowDockAppLauncher = ShowDockAppLauncherCheck.IsChecked == true;
+        cfg.ShowDockVirtualDesktops = ShowDockVirtualDesktopsCheck.IsChecked == true;
 
         _taskbarService.SetTaskbarHidden(cfg.HideWindowsTaskbar);
         _configService.Save();

@@ -14,6 +14,8 @@ public class AppConfig
     public bool ShowTopBar { get; set; } = true;
     public bool ShowBottomStatusIsland { get; set; } = true;
     public bool ShowOnAllMonitors { get; set; } = true;
+    public bool ShowDockAppLauncher { get; set; } = true;
+    public bool ShowDockVirtualDesktops { get; set; } = true;
     public bool DockAutoHide { get; set; } = false;
     public bool DockMagnification { get; set; } = true;
     public double DockIconSize { get; set; } = 46;

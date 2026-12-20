@@ -113,6 +113,18 @@
                     <CheckBox x:Name="AutoHideDockCheck"
                               Content="Ocultar Dock automáticamente (aparece al acercar el cursor al borde inferior)"
                               Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,0,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="ShowDockAppLauncherCheck"
+                              Content="Mostrar Cajón de Aplicaciones en el Dock"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,0,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="ShowDockVirtualDesktopsCheck"
+                              Content="Mostrar botón de Escritorios virtuales en el Dock"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
                               Margin="0,0,0,12"
                               Checked="OptionChanged" Unchecked="OptionChanged"/>
 

@@ -214,25 +214,31 @@ public class WindowTrackerService : IDisposable
         var items = new List<DockItem>();
         var matchedRunningKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // 0. Windows 11 Start Button + WinFlow App Launcher + Virtual Desktops anchored on the left of the Dock
+        // 0. Windows 11 Start Button + optional WinFlow App Launcher & Virtual Desktops anchored on the left of the Dock
         items.Add(new DockItem
         {
             Kind = DockItemKind.StartButton,
             Id = "sys:start",
             Name = "Inicio"
         });
-        items.Add(new DockItem
+        if (_configService.Config.ShowDockAppLauncher)
         {
-            Kind = DockItemKind.AppLauncher,
-            Id = "sys:apps",
-            Name = "Aplicaciones"
-        });
-        items.Add(new DockItem
+            items.Add(new DockItem
+            {
+                Kind = DockItemKind.AppLauncher,
+                Id = "sys:apps",
+                Name = "Aplicaciones"
+            });
+        }
+        if (_configService.Config.ShowDockVirtualDesktops)
         {
-            Kind = DockItemKind.TaskView,
-            Id = "sys:desktops",
-            Name = "Escritorios"
-        });
+            items.Add(new DockItem
+            {
+                Kind = DockItemKind.TaskView,
+                Id = "sys:desktops",
+                Name = "Escritorios"
+            });
+        }
         items.Add(new DockItem { Kind = DockItemKind.Separator, Id = "sep:start" });
 
         // 1. Pinned apps first

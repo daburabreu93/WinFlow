@@ -1265,6 +1265,16 @@ public partial class DockWindow : Window
                 _configService.Config.DockAutoHide = !_configService.Config.DockAutoHide;
                 _configService.Save();
             }),
+            new(_configService.Config.ShowDockAppLauncher ? "Ocultar Cajón de Aplicaciones" : "Mostrar Cajón de Aplicaciones", () =>
+            {
+                _configService.Config.ShowDockAppLauncher = !_configService.Config.ShowDockAppLauncher;
+                _configService.Save();
+            }),
+            new(_configService.Config.ShowDockVirtualDesktops ? "Ocultar Escritorios virtuales" : "Mostrar Escritorios virtuales", () =>
+            {
+                _configService.Config.ShowDockVirtualDesktops = !_configService.Config.ShowDockVirtualDesktops;
+                _configService.Save();
+            }),
             new("Configuración de WinFlow...", () => SettingsRequested?.Invoke())
         };
 
@@ -1565,6 +1575,12 @@ public partial class DockWindow : Window
         else if (item.Kind == DockItemKind.AppLauncher)
         {
             entries.Add(new PopupMenuEntry("Abrir Menú de Aplicaciones", () => AppLauncherRequested?.Invoke()));
+            entries.Add(PopupMenuEntry.Separator);
+            entries.Add(new PopupMenuEntry("Ocultar Cajón de Aplicaciones del Dock", () =>
+            {
+                _configService.Config.ShowDockAppLauncher = false;
+                _configService.Save();
+            }));
             entries.Add(new PopupMenuEntry("Configuración de WinFlow...", () => SettingsRequested?.Invoke()));
         }
         else if (item.Kind == DockItemKind.TaskView)
@@ -1575,6 +1591,11 @@ public partial class DockWindow : Window
             entries.Add(new PopupMenuEntry("Escritorio anterior", () => Win32.TriggerSwitchVirtualDesktop(next: false), "Ctrl+Win+←"));
             entries.Add(new PopupMenuEntry("Escritorio siguiente", () => Win32.TriggerSwitchVirtualDesktop(next: true), "Ctrl+Win+→"));
             entries.Add(PopupMenuEntry.Separator);
+            entries.Add(new PopupMenuEntry("Ocultar Escritorios del Dock", () =>
+            {
+                _configService.Config.ShowDockVirtualDesktops = false;
+                _configService.Save();
+            }));
             entries.Add(new PopupMenuEntry("Cerrar escritorio actual", () => Win32.TriggerCloseVirtualDesktop(), "Ctrl+Win+F4", isDanger: true));
         }
         else if (item.Kind == DockItemKind.RecycleBin)
