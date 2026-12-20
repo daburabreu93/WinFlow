@@ -278,6 +278,12 @@ public partial class App : System.Windows.Application
             _configService.Save();
         });
         menu.Items.Add("Configuración de WinFlow...", null, (_, _) => OpenSettings());
+        menu.Items.Add("Acerca de WinFlow...", null, (_, _) =>
+        {
+            if (_themeService is null) return;
+            var about = new AboutWindow(_themeService);
+            about.Show();
+        });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Salir de WinFlow (restaurar barra)", null, (_, _) => QuitApp());
 

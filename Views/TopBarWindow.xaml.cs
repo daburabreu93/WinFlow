@@ -301,6 +301,11 @@ public partial class TopBarWindow : Window
         var items = new List<PopupMenuEntry>
         {
             new("Abrir Menú Inicio de Windows", () => DockWindow.TriggerStartMenuOnScreen(_targetScreen, _hwnd), "Win"),
+            new("Acerca de WinFlow...", () =>
+            {
+                var about = new AboutWindow(_themeService, _targetScreen);
+                about.Show();
+            }),
             new("Acerca de este PC", () => OpenShell("ms-settings:about")),
             PopupMenuEntry.Separator,
             new("Configuración de WinFlow...", () => SettingsRequested?.Invoke(), "Ctrl+,"),
