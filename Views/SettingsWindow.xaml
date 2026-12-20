@@ -1,0 +1,183 @@
+<Window x:Class="MacBar.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configuración de WinFlow"
+        Width="620"
+        Height="560"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Background="{DynamicResource SettingsWindowBgBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+
+        <Style x:Key="ActionBtn" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource HoverPillBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <StackPanel>
+            <TextBlock Text="Configuración de WinFlow" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBlock Text="Personaliza tu Dock, Barra Superior y comportamiento con Windows / Windhawk."
+                       FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,16"/>
+
+            <!-- Apariencia y Sistema -->
+            <Border Style="{StaticResource SectionCard}">
+                <StackPanel>
+                    <TextBlock Text="Apariencia y Sistema" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="Tema visual (Modo Oscuro / Claro)" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button x:Name="DarkThemeBtn" Style="{StaticResource ActionBtn}" Content="Oscuro" Margin="0,0,6,0" Click="DarkThemeBtn_Click"/>
+                            <Button x:Name="LightThemeBtn" Style="{StaticResource ActionBtn}" Content="Claro" Click="LightThemeBtn_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <CheckBox x:Name="HideTaskbarCheck"
+                              Content="Ocultar barra de tareas de Windows automáticamente (atajo de emergencia: Ctrl + Alt + T)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,4,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="ShowTopBarCheck"
+                              Content="Mostrar Barra Superior (menú, app activa y controles arriba)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,2,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="ShowBottomIslandCheck"
+                              Content="Mostrar Panel Inferior Derecho (hora, fecha, Wi-Fi, Bluetooth, volumen y batería junto al Dock)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,2,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="ShowOnAllMonitorsCheck"
+                              Content="Mostrar Barra Superior y Dock en todas las pantallas (monitores extendidos)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,2,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="StartWithWindowsCheck"
+                              Content="Iniciar WinFlow automáticamente al encender Windows"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,2,0,0"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Dock Settings -->
+            <Border Style="{StaticResource SectionCard}">
+                <StackPanel>
+                    <TextBlock Text="Dock inferior" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <CheckBox x:Name="MagnificationCheck"
+                              Content="Activar efecto lupa (zoom suave al pasar el cursor)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,0,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <CheckBox x:Name="AutoHideDockCheck"
+                              Content="Ocultar Dock automáticamente (aparece al acercar el cursor al borde inferior)"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,0,0,12"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Tamaño de íconos del Dock" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="IconSizeLabel" Text="46 px" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </DockPanel>
+                    <Slider x:Name="IconSizeSlider" Minimum="36" Maximum="64" TickFrequency="2" IsSnapToTickEnabled="True"
+                            Margin="0,0,0,10" ValueChanged="SliderChanged"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Intensidad del efecto lupa" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="MaxScaleLabel" Text="1.50x" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </DockPanel>
+                    <Slider x:Name="MaxScaleSlider" Minimum="1.1" Maximum="1.75" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            Margin="0,0,0,10" ValueChanged="SliderChanged"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Redondeo del Dock (Windows 11 ↔ Cápsula)" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CornerRadiusLabel" Text="10 px" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </DockPanel>
+                    <Slider x:Name="CornerRadiusSlider" Minimum="4" Maximum="22" TickFrequency="1" IsSnapToTickEnabled="True"
+                            ValueChanged="SliderChanged"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Pinned Apps -->
+            <Border Style="{StaticResource SectionCard}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="Aplicaciones ancladas al Dock" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                Style="{StaticResource ActionBtn}"
+                                Content="+ Agregar app (.exe / .lnk)"
+                                Click="AddPinnedApp_Click"/>
+                    </DockPanel>
+
+                    <ListBox x:Name="PinnedAppsList"
+                             Height="145"
+                             Background="Transparent"
+                             BorderBrush="{DynamicResource DividerBrush}"
+                             BorderThickness="1"
+                             Foreground="{DynamicResource PrimaryTextBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="4,3">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Path}" FontSize="10.5" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxWidth="310" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Style="{StaticResource ActionBtn}" Content="↑ Subir" Margin="0,0,6,0" Click="MoveUp_Click"/>
+                        <Button Style="{StaticResource ActionBtn}" Content="↓ Bajar" Margin="0,0,6,0" Click="MoveDown_Click"/>
+                        <Button Style="{StaticResource ActionBtn}" Content="Quitar seleccionada" Click="RemovePinned_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Tip: También puedes hacer clic derecho en cualquier ícono del Dock para anclarlo, desanclarlo o moverlo."
+                       FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

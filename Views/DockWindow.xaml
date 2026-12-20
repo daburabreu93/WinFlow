@@ -1,0 +1,312 @@
+<Window x:Class="MacBar.Views.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinFlow Dock"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="IslandButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="7,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverPillBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid" Background="Transparent" ClipToBounds="False">
+        <!-- Floating Tooltip Pill (glides smoothly above hovered icon) -->
+        <Canvas x:Name="TooltipLayer" IsHitTestVisible="False">
+            <Border x:Name="HoverTooltip"
+                    Visibility="Collapsed"
+                    CornerRadius="6"
+                    Padding="10,4.5"
+                    BorderThickness="1"
+                    Background="{DynamicResource TooltipBackgroundBrush}"
+                    BorderBrush="{DynamicResource TooltipBorderBrush}">
+                <TextBlock x:Name="HoverTooltipText"
+                           Text="App"
+                           FontSize="12"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource PrimaryTextBrush}"/>
+            </Border>
+        </Canvas>
+
+        <!-- CENTER: Main Fluent Dock -->
+        <Grid x:Name="DockSlideContainer"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Bottom"
+              Margin="0,0,0,6"
+              ClipToBounds="False"
+              MouseMove="DockHitArea_MouseMove"
+              MouseLeave="DockHitArea_MouseLeave"
+              MouseRightButtonUp="DockBlankArea_MouseRightButtonUp"
+              AllowDrop="True"
+              DragOver="DockSlideContainer_DragOver"
+              Drop="DockSlideContainer_Drop"
+              SizeChanged="DockOrIsland_SizeChanged">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <TranslateTransform x:Name="DockShiftTransform" X="0"/>
+                    <TranslateTransform x:Name="AutoHideTransform" Y="0"/>
+                </TransformGroup>
+            </Grid.RenderTransform>
+
+            <!-- LAYER 1: Windows 11 Fluent smoked-glass bar BEHIND icons -->
+            <Border x:Name="DockGlassBackdrop"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource DockOuterBorderBrush}"
+                    Background="{DynamicResource DockBackgroundBrush}"
+                    Padding="0"
+                    VerticalAlignment="Bottom"
+                    IsHitTestVisible="True">
+                <Border x:Name="DockInnerRim"
+                        CornerRadius="9"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource DockInnerHighlightBrush}"/>
+            </Border>
+
+            <!-- LAYER 2: Icons sit in an unclipped sibling layer so magnification rises freely above the bar! -->
+            <StackPanel x:Name="DockItemsPanel"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Center"
+                        Margin="10,0,10,2"
+                        ClipToBounds="False"/>
+        </Grid>
+
+        <!-- BOTTOM-RIGHT: Matching Fluent Status Island (Wi-Fi, BT, Sound, Battery, Control Center, 2-line Clock, Notifications) -->
+        <Grid x:Name="BottomStatusIslandContainer"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Bottom"
+              Margin="0,0,10,6"
+              MouseRightButtonUp="DockBlankArea_MouseRightButtonUp"
+              SizeChanged="DockOrIsland_SizeChanged">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="IslandAutoHideTransform" Y="0"/>
+            </Grid.RenderTransform>
+
+            <Border x:Name="StatusIslandBackdrop"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource DockOuterBorderBrush}"
+                    Background="{DynamicResource DockBackgroundBrush}"
+                    Padding="0">
+                <Border x:Name="StatusIslandInnerRim"
+                        CornerRadius="9"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource DockInnerHighlightBrush}"
+                        Padding="7,0,7,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Hidden Background Tray Apps Chevron (^) -->
+                        <Button x:Name="IslandTrayAppsBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                Padding="6,6"
+                                ToolTip="Mostrar iconos ocultos (apps en segundo plano)"
+                                Click="IslandTrayApps_Click">
+                            <Viewbox Width="11" Height="11">
+                                <Canvas Width="16" Height="16">
+                                    <Path Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.9"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M3,10.5 L8,5.5 L13,10.5"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Spotlight -->
+                        <Button Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Spotlight (Alt + Espacio)"
+                                Click="IslandSpotlight_Click">
+                            <Viewbox Width="13" Height="13">
+                                <Canvas Width="24" Height="24">
+                                    <Ellipse Canvas.Left="3" Canvas.Top="3" Width="13" Height="13"
+                                             Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="2.2"/>
+                                    <Line X1="14.5" Y1="14.5" X2="21" Y2="21"
+                                          Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Wi-Fi / Network -->
+                        <Button x:Name="IslandNetworkBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Red y Wi-Fi"
+                                Click="IslandNetwork_Click">
+                            <Viewbox Width="15" Height="13">
+                                <Canvas Width="24" Height="20">
+                                    <Path x:Name="IslandWifi3" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M2,6.5 C7.5,1.5 16.5,1.5 22,6.5"/>
+                                    <Path x:Name="IslandWifi2" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M5.5,10.5 C9.2,7 14.8,7 18.5,10.5"/>
+                                    <Path x:Name="IslandWifi1" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M9.2,14.3 C10.8,12.8 13.2,12.8 14.8,14.3"/>
+                                    <Ellipse x:Name="IslandWifiDot" Canvas.Left="10.6" Canvas.Top="16.2" Width="2.8" Height="2.8"
+                                             Fill="{DynamicResource PrimaryTextBrush}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Bluetooth -->
+                        <Button x:Name="IslandBluetoothBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Bluetooth"
+                                Click="IslandBluetooth_Click">
+                            <Viewbox Width="12" Height="13">
+                                <Canvas Width="18" Height="22">
+                                    <Path Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.8"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M4,6.5 L14,15.5 L9,20 L9,2 L14,6.5 L4,15.5"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Volume -->
+                        <Button x:Name="IslandVolumeBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Sonido (clic para dispositivos/volumen, rueda para ajustar)"
+                                Click="IslandVolume_Click"
+                                MouseWheel="IslandVolume_MouseWheel">
+                            <Viewbox Width="15" Height="13">
+                                <Canvas Width="24" Height="20">
+                                    <Path Fill="{DynamicResource PrimaryTextBrush}"
+                                          Data="M3,7 L7,7 L12,3 L12,17 L7,13 L3,13 Z"/>
+                                    <Path x:Name="IslandVol1" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M15,7.2 C16.5,8.6 16.5,11.4 15,12.8"/>
+                                    <Path x:Name="IslandVol2" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M17.8,4.6 C20.6,7.4 20.6,12.6 17.8,15.4"/>
+                                    <Path x:Name="IslandVolMute" Visibility="Collapsed"
+                                          Stroke="{DynamicResource DangerBrush}" StrokeThickness="2" StrokeStartLineCap="Round"
+                                          Data="M15,6 L21,14 M21,6 L15,14"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Battery -->
+                        <Button x:Name="IslandBatteryBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Batería y Energía"
+                                Click="IslandBattery_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Grid Width="22" Height="12" VerticalAlignment="Center" Margin="0,0,5,0">
+                                    <Border Width="19" Height="11" HorizontalAlignment="Left"
+                                            CornerRadius="3"
+                                            BorderBrush="{DynamicResource PrimaryTextBrush}"
+                                            BorderThickness="1.2"
+                                            Padding="1.3">
+                                        <Border x:Name="IslandBatteryFill"
+                                                HorizontalAlignment="Left"
+                                                Width="14"
+                                                CornerRadius="1.5"
+                                                Background="{DynamicResource PrimaryTextBrush}"/>
+                                    </Border>
+                                    <Border Width="2" Height="4.5" HorizontalAlignment="Right"
+                                            CornerRadius="0,1,1,0"
+                                            Background="{DynamicResource PrimaryTextBrush}"
+                                            Opacity="0.8"/>
+                                    <Path x:Name="IslandChargingBolt"
+                                          Visibility="Collapsed"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Margin="-2,0,0,0"
+                                          Fill="{DynamicResource SuccessBrush}"
+                                          Data="M5,0 L1,5.5 L4,5.5 L3,10 L7.5,4.2 L4.5,4.2 Z"/>
+                                </Grid>
+                                <TextBlock x:Name="IslandBatteryPct"
+                                           Text="98%"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Control Center -->
+                        <Button x:Name="IslandControlCenterBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                ToolTip="Centro de Control"
+                                Click="IslandControlCenter_Click">
+                            <Viewbox Width="15" Height="14">
+                                <Canvas Width="24" Height="22">
+                                    <Border Canvas.Left="2" Canvas.Top="2" Width="20" Height="8" CornerRadius="4"
+                                            BorderBrush="{DynamicResource PrimaryTextBrush}" BorderThickness="1.7"/>
+                                    <Ellipse Canvas.Left="14" Canvas.Top="3.8" Width="4.4" Height="4.4"
+                                             Fill="{DynamicResource PrimaryTextBrush}"/>
+                                    <Border Canvas.Left="2" Canvas.Top="12" Width="20" Height="8" CornerRadius="4"
+                                            BorderBrush="{DynamicResource PrimaryTextBrush}" BorderThickness="1.7"/>
+                                    <Ellipse Canvas.Left="5.5" Canvas.Top="13.8" Width="4.4" Height="4.4"
+                                             Fill="{DynamicResource PrimaryTextBrush}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Divider -->
+                        <Border Width="1" Height="26" Margin="5,0,5,0"
+                                Background="{DynamicResource DividerBrush}" VerticalAlignment="Center"/>
+
+                        <!-- Windows 11 2-line Clock & Date -->
+                        <Button x:Name="IslandClockBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                Padding="8,4"
+                                ToolTip="Calendario y hora"
+                                Click="IslandClock_Click">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="IslandTimeText"
+                                           Text="8:55 p. m."
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                <TextBlock x:Name="IslandDateText"
+                                           Text="19/12/2026"
+                                           FontSize="11"
+                                           HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Notifications Bell -->
+                        <Button Style="{StaticResource IslandButtonStyle}"
+                                Padding="6,6"
+                                ToolTip="Notificaciones (Win + N)"
+                                Click="IslandNotifications_Click">
+                            <Viewbox Width="13" Height="14">
+                                <Canvas Width="20" Height="22">
+                                    <Path Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.7"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M10,2 C6.5,2 4.5,4.8 4.5,8.5 L4.5,13 L2.5,16 L17.5,16 L15.5,13 L15.5,8.5 C15.5,4.8 13.5,2 10,2 Z M8,18.5 C8.5,19.7 11.5,19.7 12,18.5"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
