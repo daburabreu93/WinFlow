@@ -46,6 +46,11 @@ public partial class ControlCenterWindow : Window
         _anchorAbove = anchorAbove;
 
         Opacity = 0;
+        var (_, sy) = Win32.GetScreenDpiScale(_screen);
+        double maxUsableHeight = Math.Max(420, _screen.Bounds.Height / sy - 135);
+        MaxHeight = maxUsableHeight;
+        ContentScroll.MaxHeight = Math.Max(360, maxUsableHeight - 44);
+
         MultiMonitorPopupPositioner.PrePlaceOnScreen(this, _screen, _anchorPhysX, _anchorPhysY, 356, alignCenterX: false, anchorAbove: _anchorAbove);
 
         SourceInitialized += (_, _) =>
@@ -57,8 +62,13 @@ public partial class ControlCenterWindow : Window
 
         Loaded += (_, _) =>
         {
+            UpdateLayout();
             RepositionPhysical();
             Opacity = 1;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+            {
+                if (!_isClosing) RepositionPhysical();
+            });
         };
         SizeChanged += (_, _) => { if (IsLoaded && !_isClosing) RepositionPhysical(); };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (!_isClosing) RepositionPhysical(); });

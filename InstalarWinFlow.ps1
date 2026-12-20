@@ -1,4 +1,4 @@
-﻿# Instala WinFlow de forma permanente en %LOCALAPPDATA%\WinFlow,
+# Instala WinFlow de forma permanente en %LOCALAPPDATA%\WinFlow,
 # lo activa para iniciar automaticamente con Windows y lo lanza independiente.
 
 $ErrorActionPreference = "Stop"
@@ -56,7 +56,7 @@ try {
     $sc = $shell.CreateShortcut($lnkPath)
     $sc.TargetPath = $targetExe
     $sc.WorkingDirectory = $installDir
-    $sc.Description = "WinFlow — Barra superior y Dock Fluent para Windows 11"
+    $sc.Description = "WinFlow - Barra superior y Dock Fluent para Windows 11"
     $sc.Save()
     Write-Host "Acceso directo creado en el Menu Inicio: $lnkPath" -ForegroundColor Green
 } catch { }

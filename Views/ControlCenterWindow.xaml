@@ -95,7 +95,10 @@
             BorderThickness="1"
             Background="{DynamicResource PopupBackgroundBrush}"
             BorderBrush="{DynamicResource PopupBorderBrush}"
-            Padding="12">
+            Padding="11">
+        <ScrollViewer x:Name="ContentScroll"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <!-- Top Row: Connectivity + Theme & Taskbar Toggles -->
             <Grid Margin="0,0,0,10">
@@ -237,15 +240,16 @@
             </Grid>
 
             <!-- Multi-Monitor Toggle Row -->
-            <Border Style="{StaticResource CardBorderStyle}" Padding="10,7" Margin="0,0,0,10" Cursor="Hand" MouseLeftButtonUp="AllMonitorsTile_Click">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="10,7" Margin="0,0,0,8" Cursor="Hand" MouseLeftButtonUp="AllMonitorsTile_Click">
                 <DockPanel>
                     <TextBlock x:Name="AllMonitorsStateText" Text="Activado" FontSize="11" DockPanel.Dock="Right"
-                               VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                               Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="AllMonitorsBadge" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBrush}">
                             <TextBlock Text="🖥" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <TextBlock Text="Pantallas extendidas (todos los monitores)" FontSize="11.5" FontWeight="SemiBold"
+                        <TextBlock Text="Pantallas extendidas" FontSize="11.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
                                    Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}"/>
                     </StackPanel>
                 </DockPanel>
@@ -329,5 +333,6 @@
                 <Button Grid.Column="4" Style="{StaticResource FooterPillButtonStyle}" Content="Bloquear" Click="LockButton_Click"/>
             </Grid>
         </StackPanel>
+        </ScrollViewer>
     </Border>
 </Window>

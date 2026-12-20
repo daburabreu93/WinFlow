@@ -81,22 +81,19 @@ public static class MultiMonitorPopupPositioner
         int shadowPx = (int)Math.Round(shadowMarginDip * targetSx);
         int padPx = (int)Math.Round(4 * targetSx);
 
-        int wPx;
-        int hPx;
-        if (Win32.GetWindowRect(hwnd, out var wr) && (wr.Right - wr.Left) > 20 && (wr.Bottom - wr.Top) > 20)
+        int dipWPx = (int)Math.Round(win.ActualWidth * targetSx);
+        int dipHPx = (int)Math.Round(win.ActualHeight * targetSy);
+        int wPx = dipWPx;
+        int hPx = dipHPx;
+        if (Win32.GetWindowRect(hwnd, out var wr))
         {
-            wPx = wr.Right - wr.Left;
-            hPx = wr.Bottom - wr.Top;
-        }
-        else
-        {
-            var winDpi = VisualTreeHelper.GetDpi(win);
-            double sx = winDpi.DpiScaleX > 0 ? winDpi.DpiScaleX : targetSx;
-            double sy = winDpi.DpiScaleY > 0 ? winDpi.DpiScaleY : targetSy;
-            double dipW = win.ActualWidth > 1 ? win.ActualWidth : (!double.IsNaN(win.Width) && win.Width > 1 ? win.Width : 320);
-            double dipH = win.ActualHeight > 1 ? win.ActualHeight : (!double.IsNaN(win.Height) && win.Height > 1 ? win.Height : 260);
-            wPx = (int)Math.Round(dipW * sx);
-            hPx = (int)Math.Round(dipH * sy);
+            int wrW = wr.Right - wr.Left;
+            int wrH = wr.Bottom - wr.Top;
+            if (wrW > 20 && wrH > 20)
+            {
+                wPx = Math.Max(dipWPx, wrW);
+                hPx = Math.Max(dipHPx, wrH);
+            }
         }
 
         int x = alignCenterX
@@ -187,8 +184,13 @@ public abstract class TopBarFlyoutBase : Window
 
         Loaded += (_, _) =>
         {
+            UpdateLayout();
             RepositionFlyout();
             Opacity = 1;
+            Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+            {
+                if (!_isClosing) RepositionFlyout();
+            });
         };
         SizeChanged += (_, _) => { if (IsLoaded && !_isClosing) RepositionFlyout(); };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (!_isClosing) RepositionFlyout(); });

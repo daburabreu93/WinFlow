@@ -191,20 +191,19 @@ public class MacPopupMenuWindow : Window
         int shadowPx = (int)Math.Round(10 * targetSx);
         int padPx = (int)Math.Round(4 * targetSx);
 
-        int wPx;
-        int hPx;
-        if (Win32.GetWindowRect(_hwnd, out var wr) && (wr.Right - wr.Left) > 20 && (wr.Bottom - wr.Top) > 20)
+        int dipWPx = (int)Math.Round(ActualWidth * targetSx);
+        int dipHPx = (int)Math.Round(ActualHeight * targetSy);
+        int wPx = dipWPx;
+        int hPx = dipHPx;
+        if (Win32.GetWindowRect(_hwnd, out var wr))
         {
-            wPx = wr.Right - wr.Left;
-            hPx = wr.Bottom - wr.Top;
-        }
-        else
-        {
-            var winDpi = VisualTreeHelper.GetDpi(this);
-            double sx = winDpi.DpiScaleX > 0 ? winDpi.DpiScaleX : targetSx;
-            double sy = winDpi.DpiScaleY > 0 ? winDpi.DpiScaleY : targetSy;
-            wPx = (int)Math.Round(Math.Max(1, ActualWidth) * sx);
-            hPx = (int)Math.Round(Math.Max(1, ActualHeight) * sy);
+            int wrW = wr.Right - wr.Left;
+            int wrH = wr.Bottom - wr.Top;
+            if (wrW > 20 && wrH > 20)
+            {
+                wPx = Math.Max(dipWPx, wrW);
+                hPx = Math.Max(dipHPx, wrH);
+            }
         }
 
         int x = _anchorPhysX - shadowPx;
