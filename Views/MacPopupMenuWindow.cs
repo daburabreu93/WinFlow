@@ -135,8 +135,11 @@ public class MacPopupMenuWindow : Window
             };
             row.MouseLeftButtonUp += (_, _) =>
             {
+                var cmd = entry.Command;
+                // Keep foreground ownership while invoking cmd so newly opened windows (e.g. Settings) come to front!
+                Opacity = 0;
+                cmd?.Invoke();
                 SafeClose();
-                entry.Command?.Invoke();
             };
 
             stack.Children.Add(row);

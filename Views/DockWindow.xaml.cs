@@ -1265,6 +1265,16 @@ public partial class DockWindow : Window
                 _configService.Config.DockAutoHide = !_configService.Config.DockAutoHide;
                 _configService.Save();
             }),
+            new(_configService.Config.ShowTopBar ? "Ocultar Barra Superior" : "Mostrar Barra Superior", () =>
+            {
+                _configService.Config.ShowTopBar = !_configService.Config.ShowTopBar;
+                _configService.Save();
+            }),
+            new(_configService.Config.ShowBottomStatusIsland ? "Ocultar Panel Reloj (inferior derecho)" : "Mostrar Panel Reloj (inferior derecho)", () =>
+            {
+                _configService.Config.ShowBottomStatusIsland = !_configService.Config.ShowBottomStatusIsland;
+                _configService.Save();
+            }),
             new(_configService.Config.ShowDockAppLauncher ? "Ocultar Cajón de Aplicaciones" : "Mostrar Cajón de Aplicaciones", () =>
             {
                 _configService.Config.ShowDockAppLauncher = !_configService.Config.ShowDockAppLauncher;
@@ -1275,6 +1285,7 @@ public partial class DockWindow : Window
                 _configService.Config.ShowDockVirtualDesktops = !_configService.Config.ShowDockVirtualDesktops;
                 _configService.Save();
             }),
+            PopupMenuEntry.Separator,
             new("Configuración de WinFlow...", () => SettingsRequested?.Invoke())
         };
 

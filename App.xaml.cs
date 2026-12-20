@@ -358,16 +358,28 @@ public partial class App : System.Windows.Application
     {
         if (_configService is null || _themeService is null || _taskbarService is null) return;
 
-        if (_settings is not null && _settings.IsLoaded)
+        if (_settings is null || !_settings.IsLoaded)
         {
-            _settings.Activate();
-            return;
+            _settings = new SettingsWindow(_configService, _themeService, _taskbarService);
+            _settings.Closed += (_, _) => _settings = null;
+            _settings.Show();
         }
 
-        _settings = new SettingsWindow(_configService, _themeService, _taskbarService);
-        _settings.Closed += (_, _) => _settings = null;
-        _settings.Show();
+        if (_settings.WindowState == WindowState.Minimized)
+            _settings.WindowState = WindowState.Normal;
+
+        // Guarantee SettingsWindow always rises in front of maximized apps even when opened from a popup menu or tray icon
+        _settings.Topmost = true;
         _settings.Activate();
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(_settings).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            Native.Win32.ShowWindow(hwnd, Native.Win32.SW_RESTORE);
+            Native.Win32.BringWindowToTop(hwnd);
+            Native.Win32.SetForegroundWindow(hwnd);
+        }
+        _settings.Topmost = false;
+        _settings.Focus();
     }
 
     private void QuitApp()
