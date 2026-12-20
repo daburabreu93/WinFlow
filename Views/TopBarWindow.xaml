@@ -253,6 +253,30 @@
                         </Border>
                     </Button>
 
+                    <!-- Keyboard Input Language Pill (click opens switcher, wheel cycles layouts!) -->
+                    <Button x:Name="InputLanguageButton"
+                            Style="{StaticResource MenuBarButtonStyle}"
+                            Padding="6,0"
+                            ToolTip="Idioma de teclado (clic para cambiar, rueda para alternar)"
+                            Click="InputLanguageButton_Click"
+                            MouseWheel="InputLanguageButton_MouseWheel">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="InputLangText"
+                                       Text="ESP"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock x:Name="InputLangSubText"
+                                       Text=""
+                                       FontSize="9.5"
+                                       Margin="3,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        </StackPanel>
+                    </Button>
+
                     <Border Style="{StaticResource IslandDividerStyle}"/>
 
                     <!-- Wi-Fi / Network -->

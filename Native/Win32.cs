@@ -27,6 +27,7 @@ public static class Win32
     public const int SW_RESTORE = 9;
 
     public const uint WM_CLOSE = 0x0010;
+    public const uint WM_INPUTLANGCHANGEREQUEST = 0x0050;
     public const uint WM_GETICON = 0x007F;
     public const uint WM_HOTKEY = 0x0312;
     public const uint WM_APP = 0x8000;
@@ -432,6 +433,17 @@ public static class Win32
 
     [DllImport("user32.dll")]
     public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern int GetKeyboardLayoutList(int nBuff, [Out] IntPtr[]? lpList);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetKeyboardLayout(uint idThread);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr ActivateKeyboardLayout(IntPtr hkl, uint flags);
+
+    public const uint KLF_SETFORPROCESS = 0x00000100;
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern IntPtr SendMessageTimeout(

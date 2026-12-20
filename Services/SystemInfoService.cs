@@ -19,6 +19,9 @@ public class SystemStatusSnapshot
     public bool IsNetworkConnected { get; set; }
     public bool IsWifi { get; set; }
     public string NetworkName { get; set; } = "Sin conexión";
+    public string InputLangCode { get; set; } = "ESP";
+    public string InputLangSubCode { get; set; } = "";
+    public string InputLangTooltip { get; set; } = "Idioma de teclado (Win + Espacio)";
 }
 
 public class SystemInfoService : IDisposable
@@ -59,8 +62,22 @@ public class SystemInfoService : IDisposable
             IsMuted = Current.IsMuted,
             IsNetworkConnected = Current.IsNetworkConnected,
             IsWifi = Current.IsWifi,
-            NetworkName = Current.NetworkName
+            NetworkName = Current.NetworkName,
+            InputLangCode = Current.InputLangCode,
+            InputLangSubCode = Current.InputLangSubCode,
+            InputLangTooltip = Current.InputLangTooltip
         };
+
+        // Active keyboard layout (ultra-fast Win32 GetKeyboardLayout, refreshes live every 1s!)
+        var activeLang = InputLanguageService.GetActiveLayoutInfo();
+        if (activeLang is not null)
+        {
+            snap.InputLangCode = activeLang.ShortCode;
+            snap.InputLangSubCode = activeLang.SubCode;
+            snap.InputLangTooltip = string.IsNullOrEmpty(activeLang.LayoutName)
+                ? $"Idioma: {activeLang.LanguageName} (clic para cambiar · Win + Espacio)"
+                : $"Idioma: {activeLang.LanguageName} · {activeLang.LayoutName} (clic para cambiar · rueda para alternar)";
+        }
 
         // Battery & Audio every 3 seconds (or immediately when user adjusts volume)
         if (forceAll || _tickCounter % 3 == 0)

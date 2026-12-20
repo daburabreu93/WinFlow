@@ -1754,6 +1754,18 @@ public partial class DockWindow : Window
             IslandTimeText.Text = snap.ShortTime;
             IslandDateText.Text = snap.ShortDate;
 
+            IslandLangCodeText.Text = snap.InputLangCode;
+            if (!string.IsNullOrEmpty(snap.InputLangSubCode))
+            {
+                IslandLangSubText.Text = snap.InputLangSubCode;
+                IslandLangSubText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                IslandLangSubText.Visibility = Visibility.Collapsed;
+            }
+            IslandLangBtn.ToolTip = snap.InputLangTooltip;
+
             IslandNetworkBtn.ToolTip = snap.IsNetworkConnected
                 ? $"{(snap.IsWifi ? "Wi-Fi" : "Ethernet")}: {snap.NetworkName}"
                 : "Sin conexión a Internet";
@@ -1872,6 +1884,15 @@ public partial class DockWindow : Window
 
     private void IslandClock_Click(object sender, RoutedEventArgs e) =>
         ToggleIslandFlyout<CalendarFlyoutWindow>(IslandClockBtn, (x, y) => new CalendarFlyoutWindow(_targetScreen, x, y, anchorAbove: true, alignCenterX: false));
+
+    private void IslandLang_Click(object sender, RoutedEventArgs e) =>
+        ToggleIslandFlyout<InputLanguageFlyoutWindow>(IslandLangBtn, (x, y) => new InputLanguageFlyoutWindow(_systemInfo, _targetScreen, x, y, anchorAbove: true));
+
+    private void IslandLang_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        InputLanguageService.CycleLayout(next: e.Delta < 0);
+        _ = Task.Delay(120).ContinueWith(_ => _systemInfo.Poll(forceAll: false));
+    }
 
     private void IslandControlCenter_Click(object sender, RoutedEventArgs e)
     {

@@ -1784,3 +1784,188 @@ public class DesktopsFlyoutWindow : Window
     }
 }
 
+/// <summary>
+/// Interactive Windows 11 Fluent Keyboard / Input Language switcher flyout.
+/// Lists all installed keyboard layouts and switches the active app's input layout in 1 click.
+/// </summary>
+public class InputLanguageFlyoutWindow : TopBarFlyoutBase
+{
+    private readonly SystemInfoService _systemInfo;
+    private readonly StackPanel _layoutsStack;
+
+    public InputLanguageFlyoutWindow(
+        SystemInfoService systemInfo,
+        System.Windows.Forms.Screen screen,
+        int anchorPhysX,
+        int anchorPhysY,
+        bool anchorAbove = false)
+        : base(316, screen, anchorPhysX, anchorPhysY, anchorAbove)
+    {
+        _systemInfo = systemInfo;
+
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var title = new TextBlock
+        {
+            Text = "Idioma de teclado",
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        header.Children.Add(title);
+
+        var shortcutHint = new TextBlock
+        {
+            Text = "Win + Espacio",
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        shortcutHint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        DockPanel.SetDock(shortcutHint, Dock.Right);
+        header.Children.Add(shortcutHint);
+        BodyStack.Children.Add(header);
+
+        _layoutsStack = new StackPanel();
+        BodyStack.Children.Add(_layoutsStack);
+        PopulateLayouts();
+
+        BodyStack.Children.Add(MakeDivider());
+        BodyStack.Children.Add(MakeFooterLink("Configuración de idioma y teclado  →", () => OpenSettingsUri("ms-settings:regionlanguage")));
+    }
+
+    private void PopulateLayouts()
+    {
+        _layoutsStack.Children.Clear();
+        var layouts = InputLanguageService.GetInstalledLayouts();
+
+        if (layouts.Count == 0)
+        {
+            var empty = new TextBlock { Text = "No se detectaron teclados instalados.", FontSize = 11.5 };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+            _layoutsStack.Children.Add(empty);
+            return;
+        }
+
+        foreach (var item in layouts)
+        {
+            var row = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(0, 2, 0, 2),
+                BorderThickness = new Thickness(1),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            row.SetResourceReference(Border.BackgroundProperty, item.IsActive ? "AccentSoftBrush" : "CardBackgroundBrush");
+            row.SetResourceReference(Border.BorderBrushProperty, item.IsActive ? "AccentBrush" : "PopupBorderBrush");
+
+            var dock = new DockPanel();
+
+            // Left accent pill + 3-letter language badge (Windows 11 style)
+            var leftBadge = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0)
+            };
+
+            var activeStrip = new Border
+            {
+                Width = 3,
+                Height = 22,
+                CornerRadius = new CornerRadius(1.5),
+                Margin = new Thickness(0, 0, 8, 0),
+                Opacity = item.IsActive ? 1.0 : 0.0
+            };
+            activeStrip.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            leftBadge.Children.Add(activeStrip);
+
+            var codeStack = new StackPanel { Width = 34, VerticalAlignment = VerticalAlignment.Center };
+            var codeTb = new TextBlock
+            {
+                Text = item.ShortCode,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+            };
+            codeTb.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+            codeStack.Children.Add(codeTb);
+
+            if (!string.IsNullOrEmpty(item.SubCode))
+            {
+                var subCodeTb = new TextBlock
+                {
+                    Text = item.SubCode,
+                    FontSize = 9,
+                    FontWeight = FontWeights.Medium,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+                };
+                subCodeTb.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+                codeStack.Children.Add(subCodeTb);
+            }
+
+            leftBadge.Children.Add(codeStack);
+            DockPanel.SetDock(leftBadge, Dock.Left);
+            dock.Children.Add(leftBadge);
+
+            if (item.IsActive)
+            {
+                var check = new TextBlock
+                {
+                    Text = "✓",
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.Bold,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(6, 0, 2, 0)
+                };
+                check.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                DockPanel.SetDock(check, Dock.Right);
+                dock.Children.Add(check);
+            }
+
+            var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var langTb = new TextBlock
+            {
+                Text = item.LanguageName,
+                FontSize = 12.5,
+                FontWeight = item.IsActive ? FontWeights.SemiBold : FontWeights.Normal,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            langTb.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+            textStack.Children.Add(langTb);
+
+            var layoutTb = new TextBlock
+            {
+                Text = item.LayoutName,
+                FontSize = 10.5,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 1, 0, 0)
+            };
+            layoutTb.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+            textStack.Children.Add(layoutTb);
+
+            dock.Children.Add(textStack);
+            row.Child = dock;
+
+            row.MouseEnter += (_, _) =>
+            {
+                if (!item.IsActive) row.SetResourceReference(Border.BackgroundProperty, "CardHoverBrush");
+            };
+            row.MouseLeave += (_, _) =>
+            {
+                row.SetResourceReference(Border.BackgroundProperty, item.IsActive ? "AccentSoftBrush" : "CardBackgroundBrush");
+            };
+
+            IntPtr targetHkl = item.Hkl;
+            row.MouseLeftButtonUp += (_, _) =>
+            {
+                SafeClose();
+                InputLanguageService.SwitchToLayout(targetHkl);
+                _ = Task.Delay(120).ContinueWith(_ => _systemInfo.Poll(forceAll: false));
+            };
+
+            _layoutsStack.Children.Add(row);
+        }
+    }
+}
+

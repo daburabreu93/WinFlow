@@ -266,6 +266,29 @@
                             </Viewbox>
                         </Button>
 
+                        <!-- Keyboard Input Language (Windows 11 2-line style, click opens switcher, wheel cycles!) -->
+                        <Button x:Name="IslandLangBtn"
+                                Style="{StaticResource IslandButtonStyle}"
+                                Padding="6,4"
+                                ToolTip="Idioma de teclado (clic para cambiar, rueda para alternar)"
+                                Click="IslandLang_Click"
+                                MouseWheel="IslandLang_MouseWheel">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock x:Name="IslandLangCodeText"
+                                           Text="ESP"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                <TextBlock x:Name="IslandLangSubText"
+                                           Text=""
+                                           FontSize="9"
+                                           HorizontalAlignment="Center"
+                                           Visibility="Collapsed"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- Divider -->
                         <Border Width="1" Height="26" Margin="5,0,5,0"
                                 Background="{DynamicResource DividerBrush}" VerticalAlignment="Center"/>

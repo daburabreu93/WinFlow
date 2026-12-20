@@ -254,6 +254,19 @@ public partial class TopBarWindow : Window
                 }
             }
 
+            // Active Keyboard Input Language
+            InputLangText.Text = snap.InputLangCode;
+            if (!string.IsNullOrEmpty(snap.InputLangSubCode))
+            {
+                InputLangSubText.Text = snap.InputLangSubCode;
+                InputLangSubText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                InputLangSubText.Visibility = Visibility.Collapsed;
+            }
+            InputLanguageButton.ToolTip = snap.InputLangTooltip;
+
             // Network
             NetworkButton.ToolTip = snap.IsNetworkConnected
                 ? $"{(snap.IsWifi ? "Wi-Fi" : "Ethernet")}: {snap.NetworkName}"
@@ -480,6 +493,15 @@ public partial class TopBarWindow : Window
     private void DesktopBadgeButton_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         Win32.TriggerSwitchVirtualDesktop(next: e.Delta < 0);
+    }
+
+    private void InputLanguageButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout<InputLanguageFlyoutWindow>(InputLanguageButton, (x, y) => new InputLanguageFlyoutWindow(_systemInfo, _targetScreen, x, y));
+
+    private void InputLanguageButton_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        InputLanguageService.CycleLayout(next: e.Delta < 0);
+        _ = Task.Delay(120).ContinueWith(_ => _systemInfo.Poll(forceAll: false));
     }
 
     private void ClockButton_Click(object sender, RoutedEventArgs e)
