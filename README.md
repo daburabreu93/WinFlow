@@ -49,6 +49,14 @@ dotnet build MacBar.csproj -c Release
 .\bin\Release\net10.0-windows\WinFlow.exe
 ```
 
+### Instalación permanente e inicio automático con Windows
+
+Para instalar **WinFlow** en `%LOCALAPPDATA%\WinFlow`, registrar su inicio automático al prender/reiniciar Windows y crear su acceso directo en el Menú Inicio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\InstalarWinFlow.ps1
+```
+
 ## Licencia
 
 MIT
