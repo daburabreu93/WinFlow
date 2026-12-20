@@ -170,4 +170,17 @@ public partial class SettingsWindow : Window
             RefreshPinnedList();
         }
     }
+
+    private void OpenGitHub_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://github.com/daburabreu93/WinFlow",
+                UseShellExecute = true
+            });
+        }
+        catch { }
+    }
 }

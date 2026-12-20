@@ -57,6 +57,12 @@ Para instalar **WinFlow** en `%LOCALAPPDATA%\WinFlow`, registrar su inicio autom
 powershell -ExecutionPolicy Bypass -File .\InstalarWinFlow.ps1
 ```
 
+## Autor
+
+Desarrollado por **Deivi Junior Abreu Abreu** ([@daburabreu93](https://github.com/daburabreu93)).
+
+- GitHub: [github.com/daburabreu93/WinFlow](https://github.com/daburabreu93/WinFlow)
+
 ## Licencia
 
-MIT
+MIT © Deivi Junior Abreu Abreu

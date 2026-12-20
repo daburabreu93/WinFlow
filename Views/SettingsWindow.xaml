@@ -189,7 +189,22 @@
             </Border>
 
             <TextBlock Text="Tip: También puedes hacer clic derecho en cualquier ícono del Dock para anclarlo, desanclarlo o moverlo."
-                       FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                       FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,12"/>
+
+            <!-- Acerca de / Créditos -->
+            <Border Style="{StaticResource SectionCard}" Margin="0" Padding="14,11">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Style="{StaticResource ActionBtn}"
+                            Content="Ver en GitHub ↗"
+                            Click="OpenGitHub_Click"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="WinFlow v1.0" FontSize="12.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="Desarrollado por Deivi Junior Abreu Abreu (@daburabreu93)"
+                                   FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Window>

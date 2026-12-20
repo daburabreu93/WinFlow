@@ -11,6 +11,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>WinFlow</AssemblyName>
     <RootNamespace>MacBar</RootNamespace>
+    <Product>WinFlow</Product>
+    <Authors>Deivi Junior Abreu Abreu</Authors>
+    <Company>Deivi Junior Abreu Abreu (@daburabreu93)</Company>
+    <Description>Dock flotante y Barra Superior estilo Windows 11 Fluent ultra ligera para Windows 11</Description>
+    <Copyright>Copyright © 2026 Deivi Junior Abreu Abreu</Copyright>
+    <RepositoryUrl>https://github.com/daburabreu93/WinFlow</RepositoryUrl>
+    <Version>1.0.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
