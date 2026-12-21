@@ -189,8 +189,11 @@ public partial class DockWindow : Window
     private bool _tooltipHasPosition;
     private bool _isAutoHidden;
     private bool _isRenderLoopActive;
+    private bool _fullscreenSuppressed;
     private IntPtr _hwnd;
     private HwndSource? _hwndSource;
+
+    public System.Windows.Forms.Screen TargetScreen => _targetScreen;
 
     public event Action? SettingsRequested;
     public event Action? AppLauncherRequested;
@@ -358,7 +361,7 @@ public partial class DockWindow : Window
 
     private void ApplyPhysicalBounds()
     {
-        if (_hwnd == IntPtr.Zero) return;
+        if (_hwnd == IntPtr.Zero || _fullscreenSuppressed) return;
         var (_, sy) = Win32.GetScreenDpiScale(_targetScreen);
         int dockWinHeightPx = (int)Math.Round(124 * sy);
         Win32.SetWindowPos(
@@ -369,6 +372,27 @@ public partial class DockWindow : Window
             _targetScreen.Bounds.Width,
             dockWinHeightPx,
             Win32.SWP_NOACTIVATE);
+    }
+
+    public void SetFullscreenSuppressed(bool suppressed)
+    {
+        if (_fullscreenSuppressed == suppressed) return;
+        _fullscreenSuppressed = suppressed;
+        if (_hwnd == IntPtr.Zero) return;
+
+        if (suppressed)
+        {
+            CloseWindowPreview();
+            CloseActiveIslandFlyout();
+            HoverTooltip.Visibility = Visibility.Collapsed;
+            StopRenderLoop();
+            Win32.ShowWindow(_hwnd, Win32.SW_HIDE);
+        }
+        else
+        {
+            Win32.ShowWindow(_hwnd, Win32.SW_SHOWNOACTIVATE);
+            ApplyPhysicalBounds();
+        }
     }
 
     private void ReleaseBottomAppBar()
@@ -1710,7 +1734,7 @@ public partial class DockWindow : Window
 
     private void AutoHidePollTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_configService.Config.DockAutoHide) return;
+        if (_fullscreenSuppressed || !_configService.Config.DockAutoHide) return;
 
         if (!Win32.GetCursorPos(out var pt)) return;
 

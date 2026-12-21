@@ -31,6 +31,9 @@ public partial class TopBarWindow : Window
     private uint _appBarCallbackMsg;
     private Window? _activeFlyout;
     private int _desktopPollTick;
+    private bool _fullscreenSuppressed;
+
+    public System.Windows.Forms.Screen TargetScreen => _targetScreen;
 
     public event Action? SpotlightRequested;
     public event Action<System.Windows.Forms.Screen, int, int, bool>? ControlCenterRequested;
@@ -86,7 +89,7 @@ public partial class TopBarWindow : Window
 
     private void ApplyPhysicalBounds()
     {
-        if (_hwnd == IntPtr.Zero) return;
+        if (_hwnd == IntPtr.Zero || _fullscreenSuppressed) return;
         var (_, sy) = Win32.GetScreenDpiScale(_targetScreen);
         int barHeightPx = (int)Math.Round(38 * sy);
         Win32.SetWindowPos(
@@ -97,6 +100,24 @@ public partial class TopBarWindow : Window
             _targetScreen.Bounds.Width,
             barHeightPx,
             Win32.SWP_NOACTIVATE);
+    }
+
+    public void SetFullscreenSuppressed(bool suppressed)
+    {
+        if (_fullscreenSuppressed == suppressed) return;
+        _fullscreenSuppressed = suppressed;
+        if (_hwnd == IntPtr.Zero) return;
+
+        if (suppressed)
+        {
+            CloseActiveFlyout();
+            Win32.ShowWindow(_hwnd, Win32.SW_HIDE);
+        }
+        else
+        {
+            Win32.ShowWindow(_hwnd, Win32.SW_SHOWNOACTIVATE);
+            ApplyPhysicalBounds();
+        }
     }
 
     private void OnConfigChanged()

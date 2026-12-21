@@ -9,10 +9,13 @@ public static class Win32
     public const int GWL_STYLE = -16;
 
     public const int WS_EX_TOOLWINDOW = 0x00000080;
+    public const int WS_EX_TRANSPARENT = 0x00000020;
     public const int WS_EX_LAYERED = 0x00080000;
     public const int WS_EX_APPWINDOW = 0x00040000;
     public const int WS_EX_NOACTIVATE = 0x08000000;
     public const int WS_EX_TOPMOST = 0x00000008;
+
+    public const int WS_CAPTION = 0x00C00000;
 
     public const uint LWA_ALPHA = 0x00000002;
 

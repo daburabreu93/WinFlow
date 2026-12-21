@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -46,6 +47,8 @@ public partial class App : System.Windows.Application
     private Forms.NotifyIcon? _trayIcon;
     private DispatcherTimer? _memoryTrimTimer;
     private DispatcherTimer? _displayChangeDebounce;
+    private DispatcherTimer? _fullscreenCheckTimer;
+    private readonly uint _ownPid = (uint)Environment.ProcessId;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -126,6 +129,16 @@ public partial class App : System.Windows.Application
                     Native.Win32.TrimWorkingSet();
             };
             _memoryTrimTimer.Start();
+
+            // Automatically hide TopBar & Dock per-monitor whenever RDP or any fullscreen app/video/game is active
+            _windowTracker.ActiveWindowChanged += _ => Dispatcher.BeginInvoke(UpdateFullscreenSuppression);
+            _fullscreenCheckTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(400)
+            };
+            _fullscreenCheckTimer.Tick += (_, _) => UpdateFullscreenSuppression();
+            _fullscreenCheckTimer.Start();
+            UpdateFullscreenSuppression();
         }
         catch (Exception ex)
         {
@@ -208,6 +221,106 @@ public partial class App : System.Windows.Application
         _ = Task.Delay(450).ContinueWith(_ => Dispatcher.BeginInvoke(ApplySecondaryWorkAreas));
 
         Native.Win32.TrimWorkingSet();
+        UpdateFullscreenSuppression();
+    }
+
+    private void UpdateFullscreenSuppression()
+    {
+        try
+        {
+            var fsByDevice = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var tb in _topBars)
+            {
+                string dev = tb.TargetScreen.DeviceName;
+                if (!fsByDevice.TryGetValue(dev, out bool isFs))
+                {
+                    isFs = IsScreenOccupiedByFullscreenApp(tb.TargetScreen, _ownPid);
+                    fsByDevice[dev] = isFs;
+                }
+                tb.SetFullscreenSuppressed(isFs);
+            }
+
+            foreach (var dk in _docks)
+            {
+                string dev = dk.TargetScreen.DeviceName;
+                if (!fsByDevice.TryGetValue(dev, out bool isFs))
+                {
+                    isFs = IsScreenOccupiedByFullscreenApp(dk.TargetScreen, _ownPid);
+                    fsByDevice[dev] = isFs;
+                }
+                dk.SetFullscreenSuppressed(isFs);
+            }
+        }
+        catch { }
+    }
+
+    private static bool IsScreenOccupiedByFullscreenApp(Forms.Screen screen, uint ownPid)
+    {
+        var b = screen.Bounds;
+        long monArea = Math.Max(1L, (long)b.Width * b.Height);
+        bool foundFullscreen = false;
+
+        Native.Win32.EnumWindows((hwnd, _) =>
+        {
+            if (!Native.Win32.IsWindowVisible(hwnd) || Native.Win32.IsIconic(hwnd)) return true;
+
+            Native.Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid == 0 || pid == ownPid) return true;
+
+            if (Native.Win32.DwmGetWindowAttribute(hwnd, Native.Win32.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+                return true;
+
+            long exStyle = Native.Win32.GetWindowLongPtr(hwnd, Native.Win32.GWL_EXSTYLE).ToInt64();
+            if ((exStyle & Native.Win32.WS_EX_TOOLWINDOW) != 0 || (exStyle & Native.Win32.WS_EX_TRANSPARENT) != 0)
+                return true;
+
+            var clsSb = new StringBuilder(128);
+            Native.Win32.GetClassName(hwnd, clsSb, clsSb.Capacity);
+            string cls = clsSb.ToString();
+            if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+                or "Windows.UI.Core.CoreWindow" or "Shell_InputSwitchTopLevelWindow"
+                or "Shell_InputSwitchTopLevelWorkspace" or "EdgeUiInputTopWndClass"
+                or "DummyDWMListenerWindow" or "ApplicationManager_DesktopShellWindow")
+                return true;
+
+            if (!Native.Win32.GetWindowRect(hwnd, out var r)) return true;
+            int w = r.Right - r.Left;
+            int h = r.Bottom - r.Top;
+            if (w < 200 || h < 200) return true;
+
+            int interL = Math.Max(b.Left, r.Left);
+            int interT = Math.Max(b.Top, r.Top);
+            int interR = Math.Min(b.Right, r.Right);
+            int interB = Math.Min(b.Bottom, r.Bottom);
+            if (interR <= interL || interB <= interT) return true;
+
+            long interArea = (long)(interR - interL) * (interB - interT);
+            if (interArea < monArea / 4) return true; // Small floating popup/dialog -> check windows beneath
+
+            bool coversFullBounds = r.Left <= b.Left + 2 && r.Top <= b.Top + 2 &&
+                                    r.Right >= b.Right - 2 && r.Bottom >= b.Bottom - 2;
+
+            if (coversFullBounds)
+            {
+                long style = Native.Win32.GetWindowLongPtr(hwnd, Native.Win32.GWL_STYLE).ToInt64();
+                bool isRdp = cls.Equals("TscShellContainerClass", StringComparison.OrdinalIgnoreCase) ||
+                             cls.Equals("RAIL_WINDOW", StringComparison.OrdinalIgnoreCase);
+                bool hasCaption = (style & Native.Win32.WS_CAPTION) == Native.Win32.WS_CAPTION;
+                bool isNormalMaximizedWithCaption = Native.Win32.IsZoomed(hwnd) && hasCaption && !isRdp;
+
+                if (!isNormalMaximizedWithCaption)
+                {
+                    foundFullscreen = true;
+                    return false;
+                }
+            }
+
+            // A normal large app window is on top of this monitor -> not fullscreen
+            return false;
+        }, IntPtr.Zero);
+
+        return foundFullscreen;
     }
 
     private void ApplySecondaryWorkAreas()
@@ -408,6 +521,7 @@ public partial class App : System.Windows.Application
     {
         try { SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged; } catch { }
         try { _displayChangeDebounce?.Stop(); } catch { }
+        try { _fullscreenCheckTimer?.Stop(); } catch { }
         try { _memoryTrimTimer?.Stop(); } catch { }
         try { _taskbarService?.RestoreTaskbar(); } catch { }
         try { _trayIcon?.Dispose(); } catch { }
