@@ -279,6 +279,20 @@
 
                     <Border Style="{StaticResource IslandDividerStyle}"/>
 
+                    <!-- Hidden Background Tray Apps Chevron (⌄) -->
+                    <Button x:Name="TrayAppsButton"
+                            Style="{StaticResource StatusIconButtonStyle}"
+                            ToolTip="Mostrar iconos ocultos (apps en segundo plano)"
+                            Click="TrayAppsButton_Click">
+                        <Viewbox Width="11" Height="11">
+                            <Canvas Width="16" Height="16">
+                                <Path Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.9"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Data="M3,5.5 L8,10.5 L13,5.5"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+
                     <!-- Wi-Fi / Network -->
                     <Button x:Name="NetworkButton"
                             Style="{StaticResource StatusIconButtonStyle}"

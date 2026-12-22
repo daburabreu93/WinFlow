@@ -525,6 +525,24 @@ public partial class TopBarWindow : Window
         _ = Task.Delay(120).ContinueWith(_ => _systemInfo.Poll(forceAll: false));
     }
 
+    private void TrayAppsButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool wasSame = _activeFlyout is BackgroundAppsFlyoutWindow && _activeFlyout.IsLoaded;
+        CloseActiveFlyout();
+        if (wasSame) return;
+
+        var pt = TrayAppsButton.PointToScreen(new System.Windows.Point(TrayAppsButton.ActualWidth / 2.0, 0));
+
+        var flyout = new BackgroundAppsFlyoutWindow(_themeService, _targetScreen, (int)Math.Round(pt.X), GetTopBarBottomPhysY(), anchorAbove: false);
+        flyout.Closed += (_, _) =>
+        {
+            if (_activeFlyout == flyout) _activeFlyout = null;
+        };
+        _activeFlyout = flyout;
+        flyout.Show();
+        flyout.Activate();
+    }
+
     private void ClockButton_Click(object sender, RoutedEventArgs e)
     {
         bool wasSame = _activeFlyout is CalendarFlyoutWindow && _activeFlyout.IsLoaded;

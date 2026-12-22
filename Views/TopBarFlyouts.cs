@@ -81,20 +81,8 @@ public static class MultiMonitorPopupPositioner
         int shadowPx = (int)Math.Round(shadowMarginDip * targetSx);
         int padPx = (int)Math.Round(4 * targetSx);
 
-        int dipWPx = (int)Math.Round(win.ActualWidth * targetSx);
-        int dipHPx = (int)Math.Round(win.ActualHeight * targetSy);
-        int wPx = dipWPx;
-        int hPx = dipHPx;
-        if (Win32.GetWindowRect(hwnd, out var wr))
-        {
-            int wrW = wr.Right - wr.Left;
-            int wrH = wr.Bottom - wr.Top;
-            if (wrW > 20 && wrH > 20)
-            {
-                wPx = Math.Max(dipWPx, wrW);
-                hPx = Math.Max(dipHPx, wrH);
-            }
-        }
+        int wPx = (int)Math.Round(win.ActualWidth * targetSx);
+        int hPx = (int)Math.Round(win.ActualHeight * targetSy);
 
         int x = alignCenterX
             ? anchorPhysX - wPx / 2
@@ -1185,6 +1173,7 @@ public class BackgroundAppsFlyoutWindow : Window
     private readonly System.Windows.Forms.Screen _screen;
     private readonly int _anchorPhysX;
     private readonly int _anchorPhysY;
+    private readonly bool _anchorAbove;
     private IntPtr _hwnd;
     private bool _isClosing;
 
@@ -1192,12 +1181,14 @@ public class BackgroundAppsFlyoutWindow : Window
         ThemeService themeService,
         System.Windows.Forms.Screen screen,
         int anchorPhysX,
-        int anchorPhysY)
+        int anchorPhysY,
+        bool anchorAbove = true)
     {
         _themeService = themeService;
         _screen = screen;
         _anchorPhysX = anchorPhysX;
         _anchorPhysY = anchorPhysY;
+        _anchorAbove = anchorAbove;
 
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -1206,7 +1197,7 @@ public class BackgroundAppsFlyoutWindow : Window
         ShowInTaskbar = false;
         ResizeMode = ResizeMode.NoResize;
         Opacity = 0;
-        MultiMonitorPopupPositioner.PrePlaceOnScreen(this, _screen, _anchorPhysX, _anchorPhysY, 240, alignCenterX: true, anchorAbove: true);
+        MultiMonitorPopupPositioner.PrePlaceOnScreen(this, _screen, _anchorPhysX, _anchorPhysY, 240, alignCenterX: true, anchorAbove: _anchorAbove);
         SizeToContent = SizeToContent.WidthAndHeight;
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
@@ -1253,7 +1244,7 @@ public class BackgroundAppsFlyoutWindow : Window
     private void Reposition()
     {
         if (_isClosing) return;
-        MultiMonitorPopupPositioner.Place(this, _hwnd, _screen, _anchorPhysX, _anchorPhysY, alignCenterX: true, anchorAbove: true);
+        MultiMonitorPopupPositioner.Place(this, _hwnd, _screen, _anchorPhysX, _anchorPhysY, alignCenterX: true, anchorAbove: _anchorAbove);
     }
 
     private async Task LoadAppsAsync()
@@ -1361,8 +1352,9 @@ public class BackgroundAppsFlyoutWindow : Window
             };
 
             var sc = _screen;
+            bool above = _anchorAbove;
             SafeClose();
-            var menu = new MacPopupMenuWindow(entries, _themeService, sc, (int)Math.Round(pt.X), (int)Math.Round(pt.Y), anchorAbovePoint: true);
+            var menu = new MacPopupMenuWindow(entries, _themeService, sc, (int)Math.Round(pt.X), (int)Math.Round(pt.Y), anchorAbovePoint: above);
             menu.Show();
             menu.Activate();
         };

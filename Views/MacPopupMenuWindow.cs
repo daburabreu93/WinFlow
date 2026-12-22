@@ -174,8 +174,13 @@ public class MacPopupMenuWindow : Window
 
         Loaded += (_, _) =>
         {
+            UpdateLayout();
             RepositionPhysical();
             Opacity = 1;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+            {
+                if (!_isClosing) RepositionPhysical();
+            });
         };
         SizeChanged += (_, _) => { if (IsLoaded && !_isClosing) RepositionPhysical(); };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (!_isClosing) RepositionPhysical(); });
@@ -194,20 +199,10 @@ public class MacPopupMenuWindow : Window
         int shadowPx = (int)Math.Round(10 * targetSx);
         int padPx = (int)Math.Round(4 * targetSx);
 
-        int dipWPx = (int)Math.Round(ActualWidth * targetSx);
-        int dipHPx = (int)Math.Round(ActualHeight * targetSy);
-        int wPx = dipWPx;
-        int hPx = dipHPx;
-        if (Win32.GetWindowRect(_hwnd, out var wr))
-        {
-            int wrW = wr.Right - wr.Left;
-            int wrH = wr.Bottom - wr.Top;
-            if (wrW > 20 && wrH > 20)
-            {
-                wPx = Math.Max(dipWPx, wrW);
-                hPx = Math.Max(dipHPx, wrH);
-            }
-        }
+        // Always compute exact physical dimensions from WPF ActualWidth/ActualHeight at target DPI
+        // (avoids stale pre-SizeToContent HWND height from GetWindowRect pushing short menus too high!)
+        int wPx = (int)Math.Round(ActualWidth * targetSx);
+        int hPx = (int)Math.Round(ActualHeight * targetSy);
 
         int x = _anchorPhysX - shadowPx;
         int y = _anchorAbove
