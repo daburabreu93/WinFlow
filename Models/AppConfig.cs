@@ -18,6 +18,7 @@ public class AppConfig
     public bool ShowDockVirtualDesktops { get; set; } = true;
     public bool DockAutoHide { get; set; } = false;
     public bool DockMagnification { get; set; } = true;
+    public bool EnableMinimizeAnimation { get; set; } = true;
     public double DockIconSize { get; set; } = 46;
     public double DockMaxScale { get; set; } = 1.5;
     public double DockCornerRadius { get; set; } = 10;

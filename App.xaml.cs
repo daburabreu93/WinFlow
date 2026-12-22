@@ -132,6 +132,7 @@ public partial class App : System.Windows.Application
 
             // Automatically hide TopBar & Dock per-monitor whenever RDP or any fullscreen app/video/game is active
             _windowTracker.ActiveWindowChanged += _ => Dispatcher.BeginInvoke(UpdateFullscreenSuppression);
+            _windowTracker.WindowMinimizeStateAnimating += OnWindowMinimizeAnimating;
             _fullscreenCheckTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
             {
                 Interval = TimeSpan.FromMilliseconds(400)
@@ -222,6 +223,42 @@ public partial class App : System.Windows.Application
 
         Native.Win32.TrimWorkingSet();
         UpdateFullscreenSuppression();
+    }
+
+    private void OnWindowMinimizeAnimating(IntPtr hwnd, bool isMinimizing, Native.Win32.RECT winRect)
+    {
+        if (_configService is null || !_configService.Config.EnableMinimizeAnimation) return;
+        if (hwnd == IntPtr.Zero || _docks.Count == 0) return;
+
+        try
+        {
+            var screen = Forms.Screen.FromRectangle(new System.Drawing.Rectangle(
+                winRect.Left,
+                winRect.Top,
+                Math.Max(1, winRect.Right - winRect.Left),
+                Math.Max(1, winRect.Bottom - winRect.Top)));
+
+            var dock = _docks.FirstOrDefault(d => string.Equals(d.TargetScreen.DeviceName, screen.DeviceName, StringComparison.OrdinalIgnoreCase))
+                       ?? _docks.FirstOrDefault();
+            if (dock is null || dock.IsFullscreenSuppressed) return;
+
+            Native.Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+            string? exePath = pid != 0 ? Native.Win32.GetProcessPath(pid) : null;
+
+            if (!dock.TryGetDockIconTarget(hwnd, exePath, out var dockCenter, out var appIcon, out var onLanding))
+                return;
+
+            var snapshot = WindowThumbnailService.GetCachedThumbnail(hwnd);
+            MinimizeGenieOverlay.Play(
+                dock.TargetScreen,
+                winRect,
+                dockCenter,
+                snapshot,
+                appIcon,
+                isMinimizing,
+                isMinimizing ? onLanding : null);
+        }
+        catch { }
     }
 
     private void UpdateFullscreenSuppression()

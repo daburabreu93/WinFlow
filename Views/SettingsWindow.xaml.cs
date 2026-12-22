@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
         ShowOnAllMonitorsCheck.IsChecked = cfg.ShowOnAllMonitors;
         StartWithWindowsCheck.IsChecked = cfg.StartWithWindows;
         MagnificationCheck.IsChecked = cfg.DockMagnification;
+        MinimizeAnimCheck.IsChecked = cfg.EnableMinimizeAnimation;
         AutoHideDockCheck.IsChecked = cfg.DockAutoHide;
         ShowDockAppLauncherCheck.IsChecked = cfg.ShowDockAppLauncher;
         ShowDockVirtualDesktopsCheck.IsChecked = cfg.ShowDockVirtualDesktops;
@@ -107,6 +108,7 @@ public partial class SettingsWindow : Window
         cfg.ShowOnAllMonitors = ShowOnAllMonitorsCheck.IsChecked == true;
         cfg.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         cfg.DockMagnification = MagnificationCheck.IsChecked == true;
+        cfg.EnableMinimizeAnimation = MinimizeAnimCheck.IsChecked == true;
         cfg.DockAutoHide = AutoHideDockCheck.IsChecked == true;
         cfg.ShowDockAppLauncher = ShowDockAppLauncherCheck.IsChecked == true;
         cfg.ShowDockVirtualDesktops = ShowDockVirtualDesktopsCheck.IsChecked == true;

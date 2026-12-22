@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -17,6 +18,8 @@ public class WindowTrackerService : IDisposable
     private readonly Win32.WinEventDelegate _winEventCallback;
     private readonly List<IntPtr> _hooks = [];
     private readonly uint _ownPid = (uint)Environment.ProcessId;
+    private readonly ConcurrentDictionary<IntPtr, Win32.RECT> _lastVisibleRects = new();
+    private readonly ConcurrentDictionary<IntPtr, DateTime> _lastAnimEventUtc = new();
     private IntPtr _activeInputSwitchHwnd;
 
     public ActiveWindowInfo CurrentActiveWindow { get; private set; } = new();
@@ -24,6 +27,7 @@ public class WindowTrackerService : IDisposable
 
     public event Action<ActiveWindowInfo>? ActiveWindowChanged;
     public event Action<List<DockItem>>? DockItemsChanged;
+    public event Action<IntPtr, bool, Win32.RECT>? WindowMinimizeStateAnimating;
 
     private static readonly HashSet<string> IgnoredClasses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -90,6 +94,7 @@ public class WindowTrackerService : IDisposable
         uint flags = Win32.WINEVENT_OUTOFCONTEXT | Win32.WINEVENT_SKIPOWNPROCESS;
 
         AddHook(Win32.EVENT_SYSTEM_FOREGROUND, Win32.EVENT_SYSTEM_FOREGROUND, flags);
+        AddHook(Win32.EVENT_SYSTEM_MINIMIZESTART, Win32.EVENT_SYSTEM_MINIMIZEEND, flags);
         AddHook(Win32.EVENT_OBJECT_CREATE, Win32.EVENT_OBJECT_HIDE, flags);
         AddHook(Win32.EVENT_OBJECT_NAMECHANGE, Win32.EVENT_OBJECT_NAMECHANGE, flags);
     }
@@ -103,6 +108,27 @@ public class WindowTrackerService : IDisposable
     private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
     {
         if (idObject != 0 || hwnd == IntPtr.Zero) return;
+
+        // Fluent macOS-style Genie/Scale animation on window minimize & restore!
+        if (eventType == Win32.EVENT_SYSTEM_MINIMIZESTART || eventType == Win32.EVENT_SYSTEM_MINIMIZEEND)
+        {
+            bool isMinimizing = eventType == Win32.EVENT_SYSTEM_MINIMIZESTART;
+            DateTime now = DateTime.UtcNow;
+            if (!_lastAnimEventUtc.TryGetValue(hwnd, out var prevTs) || (now - prevTs).TotalMilliseconds > 150)
+            {
+                _lastAnimEventUtc[hwnd] = now;
+                Win32.RECT rect = ResolveWindowScreenRect(hwnd);
+                if ((rect.Right - rect.Left) >= 160 && (rect.Bottom - rect.Top) >= 110)
+                {
+                    // Capture fast screen snapshot right before the window disappears on minimize!
+                    if (isMinimizing)
+                        WindowThumbnailService.CaptureRegionForAnimation(rect, hwnd);
+
+                    _dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+                        WindowMinimizeStateAnimating?.Invoke(hwnd, isMinimizing, rect));
+                }
+            }
+        }
 
         // Intercept Windows 11 Win+Space Input/Language Switcher and center it cleanly on screen (macOS/Spotlight style)
         if (eventType == Win32.EVENT_OBJECT_SHOW ||
@@ -202,6 +228,39 @@ public class WindowTrackerService : IDisposable
         DockItemsChanged?.Invoke(dockItems);
     }
 
+    private Win32.RECT ResolveWindowScreenRect(IntPtr hwnd)
+    {
+        if (Win32.GetWindowRect(hwnd, out var r) && r.Left > -10000 && r.Top > -10000 &&
+            (r.Right - r.Left) >= 120 && (r.Bottom - r.Top) >= 90)
+        {
+            _lastVisibleRects[hwnd] = r;
+            return r;
+        }
+
+        if (_lastVisibleRects.TryGetValue(hwnd, out var cached) &&
+            (cached.Right - cached.Left) >= 120 && (cached.Bottom - cached.Top) >= 90)
+        {
+            return cached;
+        }
+
+        var wp = new Win32.WINDOWPLACEMENT { length = Marshal.SizeOf<Win32.WINDOWPLACEMENT>() };
+        if (Win32.GetWindowPlacement(hwnd, ref wp))
+        {
+            var nr = wp.rcNormalPosition;
+            if ((wp.flags & Win32.WPF_RESTORETOMAXIMIZED) != 0)
+            {
+                var sc = System.Windows.Forms.Screen.FromRectangle(
+                    new System.Drawing.Rectangle(nr.Left, nr.Top, Math.Max(1, nr.Right - nr.Left), Math.Max(1, nr.Bottom - nr.Top)));
+                if (Win32.TryGetMonitorWorkArea(sc, out var work))
+                    return work;
+                return new Win32.RECT { Left = sc.Bounds.Left, Top = sc.Bounds.Top, Right = sc.Bounds.Right, Bottom = sc.Bounds.Bottom };
+            }
+            return nr;
+        }
+
+        return default;
+    }
+
     private ActiveWindowInfo ReadActiveWindow()
     {
         IntPtr fg = Win32.GetForegroundWindow();
@@ -281,12 +340,18 @@ public class WindowTrackerService : IDisposable
                 group = (name, launchExe, launchArgs, new List<DockWindowEntry>());
                 runningGroups[key] = group;
             }
+            bool isMin = Win32.IsIconic(hwnd);
+            if (!isMin && Win32.GetWindowRect(hwnd, out var visRect) && visRect.Left > -10000 &&
+                (visRect.Right - visRect.Left) >= 120 && (visRect.Bottom - visRect.Top) >= 90)
+            {
+                _lastVisibleRects[hwnd] = visRect;
+            }
             group.Entries.Add(new DockWindowEntry
             {
                 Handle = hwnd,
                 Title = string.IsNullOrWhiteSpace(title) ? group.Name : title,
                 IsActive = hwnd == active.Handle,
-                IsMinimized = Win32.IsIconic(hwnd)
+                IsMinimized = isMin
             });
             return true;
         }, IntPtr.Zero);

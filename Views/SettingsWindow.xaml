@@ -131,6 +131,12 @@
                               Margin="0,0,0,6"
                               Checked="OptionChanged" Unchecked="OptionChanged"/>
 
+                    <CheckBox x:Name="MinimizeAnimCheck"
+                              Content="Animación Fluent al minimizar y restaurar ventanas hacia el Dock"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,0,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
                     <CheckBox x:Name="AutoHideDockCheck"
                               Content="Ocultar Dock automáticamente (aparece al acercar el cursor al borde inferior)"
                               Foreground="{DynamicResource PrimaryTextBrush}"

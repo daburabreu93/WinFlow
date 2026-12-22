@@ -194,6 +194,7 @@ public partial class DockWindow : Window
     private HwndSource? _hwndSource;
 
     public System.Windows.Forms.Screen TargetScreen => _targetScreen;
+    public bool IsFullscreenSuppressed => _fullscreenSuppressed;
 
     public event Action? SettingsRequested;
     public event Action? AppLauncherRequested;
@@ -1572,6 +1573,68 @@ public partial class DockWindow : Window
         anim.KeyFrames.Add(new EasingDoubleKeyFrame(-10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(420)), new CubicEase { EasingMode = EasingMode.EaseOut }));
         anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(540)), new CubicEase { EasingMode = EasingMode.EaseIn }));
         slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, anim);
+    }
+
+    private static void PlayCatchAnimation(DockSlot slot)
+    {
+        // Soft tactile downward absorption dip when a minimized window lands in its Dock icon
+        var anim = new DoubleAnimationUsingKeyFrames();
+        anim.KeyFrames.Add(new EasingDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+        anim.KeyFrames.Add(new EasingDoubleKeyFrame(-3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(175)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+        anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(250)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+        slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, anim);
+    }
+
+    public bool TryGetDockIconTarget(
+        IntPtr hwnd,
+        string? exePath,
+        out System.Drawing.Point physCenter,
+        out ImageSource? icon,
+        out Action? onDockLanding)
+    {
+        physCenter = new System.Drawing.Point(
+            _targetScreen.Bounds.Left + _targetScreen.Bounds.Width / 2,
+            _targetScreen.Bounds.Bottom - 30);
+        icon = null;
+        onDockLanding = null;
+
+        if (_fullscreenSuppressed || _isAutoHidden)
+            return false;
+
+        try
+        {
+            DockSlot? slot = _slots.FirstOrDefault(s => s.Item.Windows.Any(w => w.Handle == hwnd));
+            if (slot is null && !string.IsNullOrWhiteSpace(exePath))
+            {
+                string fileName = System.IO.Path.GetFileNameWithoutExtension(exePath);
+                slot = _slots.FirstOrDefault(s =>
+                    s.Item.Kind == DockItemKind.App &&
+                    !string.IsNullOrWhiteSpace(s.Item.ExecutablePath) &&
+                    (string.Equals(s.Item.ExecutablePath, exePath, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(System.IO.Path.GetFileNameWithoutExtension(s.Item.ExecutablePath), fileName, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (slot is not null && slot.IconHost.IsLoaded && slot.IconHost.ActualWidth > 1)
+            {
+                var pt = slot.IconHost.PointToScreen(new WpfPoint(slot.IconHost.ActualWidth / 2.0, slot.IconHost.ActualHeight / 2.0));
+                physCenter = new System.Drawing.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y));
+                icon = slot.Item.Icon;
+                var captured = slot;
+                onDockLanding = () => PlayCatchAnimation(captured);
+                return true;
+            }
+
+            // Fallback: center of the Dock bar itself
+            if (DockSlideContainer.IsLoaded && DockSlideContainer.ActualWidth > 1)
+            {
+                var pt = DockSlideContainer.PointToScreen(new WpfPoint(DockSlideContainer.ActualWidth / 2.0, DockSlideContainer.ActualHeight / 2.0));
+                physCenter = new System.Drawing.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y));
+                return true;
+            }
+        }
+        catch { }
+
+        return true;
     }
 
     private void ShowDockContextMenu(DockSlot slot)
