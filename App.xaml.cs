@@ -232,11 +232,13 @@ public partial class App : System.Windows.Application
 
         try
         {
-            var screen = Forms.Screen.FromRectangle(new System.Drawing.Rectangle(
-                winRect.Left,
-                winRect.Top,
-                Math.Max(1, winRect.Right - winRect.Left),
-                Math.Max(1, winRect.Bottom - winRect.Top)));
+            var screen = (winRect.Right - winRect.Left) > 50
+                ? Forms.Screen.FromRectangle(new System.Drawing.Rectangle(
+                    winRect.Left,
+                    winRect.Top,
+                    Math.Max(1, winRect.Right - winRect.Left),
+                    Math.Max(1, winRect.Bottom - winRect.Top)))
+                : Forms.Screen.PrimaryScreen!;
 
             var dock = _docks.FirstOrDefault(d => string.Equals(d.TargetScreen.DeviceName, screen.DeviceName, StringComparison.OrdinalIgnoreCase))
                        ?? _docks.FirstOrDefault();
@@ -245,18 +247,7 @@ public partial class App : System.Windows.Application
             Native.Win32.GetWindowThreadProcessId(hwnd, out uint pid);
             string? exePath = pid != 0 ? Native.Win32.GetProcessPath(pid) : null;
 
-            if (!dock.TryGetDockIconTarget(hwnd, exePath, out var dockCenter, out var appIcon, out var onLanding))
-                return;
-
-            var snapshot = WindowThumbnailService.GetCachedThumbnail(hwnd);
-            MinimizeGenieOverlay.Play(
-                dock.TargetScreen,
-                winRect,
-                dockCenter,
-                snapshot,
-                appIcon,
-                isMinimizing,
-                isMinimizing ? onLanding : null);
+            dock.AnimateWindowMinimizeState(hwnd, exePath, isMinimizing);
         }
         catch { }
     }

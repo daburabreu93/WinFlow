@@ -109,7 +109,7 @@ public class WindowTrackerService : IDisposable
     {
         if (idObject != 0 || hwnd == IntPtr.Zero) return;
 
-        // Fluent macOS-style Genie/Scale animation on window minimize & restore!
+        // Tactile Fluent Dock animation on window minimize & restore (zero screenshot lag!)
         if (eventType == Win32.EVENT_SYSTEM_MINIMIZESTART || eventType == Win32.EVENT_SYSTEM_MINIMIZEEND)
         {
             bool isMinimizing = eventType == Win32.EVENT_SYSTEM_MINIMIZESTART;
@@ -118,15 +118,8 @@ public class WindowTrackerService : IDisposable
             {
                 _lastAnimEventUtc[hwnd] = now;
                 Win32.RECT rect = ResolveWindowScreenRect(hwnd);
-                if ((rect.Right - rect.Left) >= 160 && (rect.Bottom - rect.Top) >= 110)
-                {
-                    // Capture fast screen snapshot right before the window disappears on minimize!
-                    if (isMinimizing)
-                        WindowThumbnailService.CaptureRegionForAnimation(rect, hwnd);
-
-                    _dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
-                        WindowMinimizeStateAnimating?.Invoke(hwnd, isMinimizing, rect));
-                }
+                _dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+                    WindowMinimizeStateAnimating?.Invoke(hwnd, isMinimizing, rect));
             }
         }
 

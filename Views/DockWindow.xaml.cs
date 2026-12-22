@@ -149,6 +149,8 @@ public partial class DockWindow : Window
         public required Grid Container { get; init; }
         public required FrameworkElement IconHost { get; init; }
         public required ScaleTransform ScaleTransform { get; init; }
+        public required ScaleTransform PulseTransform { get; init; }
+        public required Border GlowBackdrop { get; init; }
         public required TranslateTransform LiftTransform { get; init; }
         public required TranslateTransform BounceTransform { get; init; }
         public required TranslateTransform DragTransform { get; init; }
@@ -630,10 +632,12 @@ public partial class DockWindow : Window
     private DockSlot CreateDockSlot(DockItem item, double baseSize, double slotRestWidth)
     {
         var scaleTransform = new ScaleTransform(1.0, 1.0);
+        var pulseTransform = new ScaleTransform(1.0, 1.0);
         var liftTransform = new TranslateTransform(0, 0);
         var bounceTransform = new TranslateTransform(0, 0);
 
         var transformGroup = new TransformGroup();
+        transformGroup.Children.Add(pulseTransform);
         transformGroup.Children.Add(scaleTransform);
         transformGroup.Children.Add(liftTransform);
         transformGroup.Children.Add(bounceTransform);
@@ -647,6 +651,17 @@ public partial class DockWindow : Window
             _ => BuildAppIconVisual(item, baseSize)
         };
 
+        var glowBackdrop = new Border
+        {
+            CornerRadius = new CornerRadius(Math.Max(6, baseSize * 0.22)),
+            Margin = new Thickness(-3),
+            Opacity = 0,
+            IsHitTestVisible = false,
+            BorderThickness = new Thickness(1.2)
+        };
+        glowBackdrop.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+        glowBackdrop.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+
         // Drop shadow lives directly on the scaled iconVisual so it ALWAYS matches the icon shape & size!
         var iconHost = new Grid
         {
@@ -656,6 +671,7 @@ public partial class DockWindow : Window
             RenderTransform = transformGroup,
             ClipToBounds = false
         };
+        iconHost.Children.Add(glowBackdrop);
         iconHost.Children.Add(iconVisual);
 
         // Multi-window indicator dots underneath icon (1 pill for single window, 2-3 dots for multi-window!)
@@ -689,6 +705,8 @@ public partial class DockWindow : Window
             Container = container,
             IconHost = iconHost,
             ScaleTransform = scaleTransform,
+            PulseTransform = pulseTransform,
+            GlowBackdrop = glowBackdrop,
             LiftTransform = liftTransform,
             BounceTransform = bounceTransform,
             DragTransform = dragTransform
@@ -1575,66 +1593,74 @@ public partial class DockWindow : Window
         slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 
-    private static void PlayCatchAnimation(DockSlot slot)
+    public void AnimateWindowMinimizeState(IntPtr hwnd, string? exePath, bool isMinimizing)
     {
-        // Soft tactile downward absorption dip when a minimized window lands in its Dock icon
-        var anim = new DoubleAnimationUsingKeyFrames();
-        anim.KeyFrames.Add(new EasingDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85)), new CubicEase { EasingMode = EasingMode.EaseOut }));
-        anim.KeyFrames.Add(new EasingDoubleKeyFrame(-3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(175)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
-        anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(250)), new CubicEase { EasingMode = EasingMode.EaseOut }));
-        slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, anim);
-    }
+        if (_fullscreenSuppressed || _isAutoHidden) return;
 
-    public bool TryGetDockIconTarget(
-        IntPtr hwnd,
-        string? exePath,
-        out System.Drawing.Point physCenter,
-        out ImageSource? icon,
-        out Action? onDockLanding)
-    {
-        physCenter = new System.Drawing.Point(
-            _targetScreen.Bounds.Left + _targetScreen.Bounds.Width / 2,
-            _targetScreen.Bounds.Bottom - 30);
-        icon = null;
-        onDockLanding = null;
-
-        if (_fullscreenSuppressed || _isAutoHidden)
-            return false;
-
-        try
+        DockSlot? slot = _slots.FirstOrDefault(s => s.Item.Windows.Any(w => w.Handle == hwnd));
+        if (slot is null && !string.IsNullOrWhiteSpace(exePath))
         {
-            DockSlot? slot = _slots.FirstOrDefault(s => s.Item.Windows.Any(w => w.Handle == hwnd));
-            if (slot is null && !string.IsNullOrWhiteSpace(exePath))
-            {
-                string fileName = System.IO.Path.GetFileNameWithoutExtension(exePath);
-                slot = _slots.FirstOrDefault(s =>
-                    s.Item.Kind == DockItemKind.App &&
-                    !string.IsNullOrWhiteSpace(s.Item.ExecutablePath) &&
-                    (string.Equals(s.Item.ExecutablePath, exePath, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(System.IO.Path.GetFileNameWithoutExtension(s.Item.ExecutablePath), fileName, StringComparison.OrdinalIgnoreCase)));
-            }
-
-            if (slot is not null && slot.IconHost.IsLoaded && slot.IconHost.ActualWidth > 1)
-            {
-                var pt = slot.IconHost.PointToScreen(new WpfPoint(slot.IconHost.ActualWidth / 2.0, slot.IconHost.ActualHeight / 2.0));
-                physCenter = new System.Drawing.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y));
-                icon = slot.Item.Icon;
-                var captured = slot;
-                onDockLanding = () => PlayCatchAnimation(captured);
-                return true;
-            }
-
-            // Fallback: center of the Dock bar itself
-            if (DockSlideContainer.IsLoaded && DockSlideContainer.ActualWidth > 1)
-            {
-                var pt = DockSlideContainer.PointToScreen(new WpfPoint(DockSlideContainer.ActualWidth / 2.0, DockSlideContainer.ActualHeight / 2.0));
-                physCenter = new System.Drawing.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y));
-                return true;
-            }
+            string fileName = System.IO.Path.GetFileNameWithoutExtension(exePath);
+            slot = _slots.FirstOrDefault(s =>
+                s.Item.Kind == DockItemKind.App &&
+                !string.IsNullOrWhiteSpace(s.Item.ExecutablePath) &&
+                (string.Equals(s.Item.ExecutablePath, exePath, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(System.IO.Path.GetFileNameWithoutExtension(s.Item.ExecutablePath), fileName, StringComparison.OrdinalIgnoreCase)));
         }
-        catch { }
 
-        return true;
+        if (slot is null) return;
+
+        if (isMinimizing)
+        {
+            // Tactile Fluent "cushion catch" dip + subtle squash + soft cyan accent ripple
+            var yAnim = new DoubleAnimationUsingKeyFrames();
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(6.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(-2.5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(195)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(285)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, yAnim);
+
+            var sxAnim = new DoubleAnimationUsingKeyFrames();
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.97, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(195)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(285)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            slot.PulseTransform.BeginAnimation(ScaleTransform.ScaleXProperty, sxAnim);
+
+            var syAnim = new DoubleAnimationUsingKeyFrames();
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.86, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.04, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(195)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(285)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            slot.PulseTransform.BeginAnimation(ScaleTransform.ScaleYProperty, syAnim);
+
+            var glowAnim = new DoubleAnimationUsingKeyFrames();
+            glowAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.75, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            glowAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(330)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+            slot.GlowBackdrop.BeginAnimation(OpacityProperty, glowAnim);
+        }
+        else
+        {
+            // Snappy Fluent upward "launch pop" lift + soft accent flash on restore
+            var yAnim = new DoubleAnimationUsingKeyFrames();
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(-10.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(105)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            slot.BounceTransform.BeginAnimation(TranslateTransform.YProperty, yAnim);
+
+            var sxAnim = new DoubleAnimationUsingKeyFrames();
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.93, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.04, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(175)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            sxAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            slot.PulseTransform.BeginAnimation(ScaleTransform.ScaleXProperty, sxAnim);
+
+            var syAnim = new DoubleAnimationUsingKeyFrames();
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(95)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.98, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(185)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+            syAnim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            slot.PulseTransform.BeginAnimation(ScaleTransform.ScaleYProperty, syAnim);
+
+            var glowAnim = new DoubleAnimationUsingKeyFrames();
+            glowAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.60, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(75)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+            glowAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(280)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+            slot.GlowBackdrop.BeginAnimation(OpacityProperty, glowAnim);
+        }
     }
 
     private void ShowDockContextMenu(DockSlot slot)
