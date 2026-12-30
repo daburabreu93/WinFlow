@@ -13,6 +13,7 @@ public class AppConfig
     public bool HideWindowsTaskbar { get; set; } = true;
     public bool ShowTopBar { get; set; } = true;
     public bool ShowBottomStatusIsland { get; set; } = true;
+    public bool ShowBottomStatsWidget { get; set; } = true;
     public bool ShowOnAllMonitors { get; set; } = true;
     public bool ShowDockAppLauncher { get; set; } = true;
     public bool ShowDockVirtualDesktops { get; set; } = true;

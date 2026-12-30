@@ -33,6 +33,7 @@ public partial class App : System.Windows.Application
     private TaskbarService? _taskbarService;
     private WindowTrackerService? _windowTracker;
     private SystemInfoService? _systemInfo;
+    private HardwareStatsService? _hardwareStats;
     private SpotlightIndexService? _spotlightIndex;
     private TaskbarPinSyncService? _pinSyncService;
 
@@ -84,6 +85,7 @@ public partial class App : System.Windows.Application
             _taskbarService = new TaskbarService();
             _windowTracker = new WindowTrackerService(_configService, Dispatcher);
             _systemInfo = new SystemInfoService(Dispatcher);
+            _hardwareStats = new HardwareStatsService(_configService, Dispatcher);
             _spotlightIndex = new SpotlightIndexService();
             _spotlightIndex.BuildIndexAsync();
             _pinSyncService = new TaskbarPinSyncService(_configService, Dispatcher);
@@ -173,7 +175,7 @@ public partial class App : System.Windows.Application
 
     private void SyncMonitorsLayout(bool forceRebuild)
     {
-        if (_configService is null || _themeService is null || _taskbarService is null || _windowTracker is null || _systemInfo is null)
+        if (_configService is null || _themeService is null || _taskbarService is null || _windowTracker is null || _systemInfo is null || _hardwareStats is null)
             return;
 
         var screens = GetTargetScreens();
@@ -204,7 +206,7 @@ public partial class App : System.Windows.Application
                 topBar.Show();
             }
 
-            var dock = new DockWindow(_configService, _themeService, _taskbarService, _windowTracker, _systemInfo, screen, monitorIndex: i);
+            var dock = new DockWindow(_configService, _themeService, _taskbarService, _windowTracker, _systemInfo, _hardwareStats, screen, monitorIndex: i);
             dock.SettingsRequested += OpenSettings;
             dock.AppLauncherRequested += ToggleAppLauncher;
             dock.SpotlightRequested += ToggleSpotlight;
@@ -423,6 +425,12 @@ public partial class App : System.Windows.Application
             _configService.Config.ShowBottomStatusIsland = !_configService.Config.ShowBottomStatusIsland;
             _configService.Save();
         });
+        menu.Items.Add("Mostrar / Ocultar Widget CPU / RAM / GPU", null, (_, _) =>
+        {
+            if (_configService is null) return;
+            _configService.Config.ShowBottomStatsWidget = !_configService.Config.ShowBottomStatsWidget;
+            _configService.Save();
+        });
         menu.Items.Add("Alternar pantallas extendidas (todos los monitores)", null, (_, _) =>
         {
             if (_configService is null) return;
@@ -557,6 +565,7 @@ public partial class App : System.Windows.Application
         try { _windowTracker?.Dispose(); } catch { }
         try { _pinSyncService?.Dispose(); } catch { }
         try { _systemInfo?.Dispose(); } catch { }
+        try { _hardwareStats?.Dispose(); } catch { }
         try { _taskbarService?.Dispose(); } catch { }
         try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
         try { _singleInstanceMutex?.Dispose(); } catch { }

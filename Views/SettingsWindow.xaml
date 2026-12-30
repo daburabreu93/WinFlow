@@ -106,6 +106,12 @@
                               Margin="0,2,0,6"
                               Checked="OptionChanged" Unchecked="OptionChanged"/>
 
+                    <CheckBox x:Name="ShowBottomStatsCheck"
+                              Content="Mostrar Widget de rendimiento (CPU, RAM y GPU) abajo a la izquierda del Dock"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              Margin="0,2,0,6"
+                              Checked="OptionChanged" Unchecked="OptionChanged"/>
+
                     <CheckBox x:Name="ShowOnAllMonitorsCheck"
                               Content="Mostrar Barra Superior y Dock en todas las pantallas (monitores extendidos)"
                               Foreground="{DynamicResource PrimaryTextBrush}"

@@ -167,6 +167,7 @@ public partial class DockWindow : Window
     private readonly TaskbarService _taskbarService;
     private readonly WindowTrackerService _windowTracker;
     private readonly SystemInfoService _systemInfo;
+    private readonly HardwareStatsService _hardwareStats;
     private readonly System.Windows.Forms.Screen _targetScreen;
     private readonly int _monitorIndex;
     private readonly bool _isPrimaryMonitor;
@@ -209,6 +210,7 @@ public partial class DockWindow : Window
         TaskbarService taskbarService,
         WindowTrackerService windowTracker,
         SystemInfoService systemInfo,
+        HardwareStatsService hardwareStats,
         System.Windows.Forms.Screen? targetScreen = null,
         int monitorIndex = 0)
     {
@@ -219,6 +221,7 @@ public partial class DockWindow : Window
         _taskbarService = taskbarService;
         _windowTracker = windowTracker;
         _systemInfo = systemInfo;
+        _hardwareStats = hardwareStats;
         _targetScreen = targetScreen ?? System.Windows.Forms.Screen.PrimaryScreen!;
         _monitorIndex = monitorIndex;
         _isPrimaryMonitor = _targetScreen.Primary;
@@ -228,6 +231,7 @@ public partial class DockWindow : Window
         _windowTracker.DockItemsChanged += OnDockItemsChanged;
         _windowTracker.ActiveWindowChanged += OnActiveWindowChanged;
         _systemInfo.StatusUpdated += OnSystemStatusUpdated;
+        _hardwareStats.StatsUpdated += OnHardwareStatsUpdated;
         _configService.ConfigChanged += OnConfigChanged;
 
         _autoHidePollTimer = new DispatcherTimer
@@ -286,6 +290,7 @@ public partial class DockWindow : Window
             ApplyPhysicalBounds();
             RebuildDock(_windowTracker.CurrentDockItems);
             OnSystemStatusUpdated(_systemInfo.Current);
+            OnHardwareStatsUpdated(_hardwareStats.Current);
             UpdateAutoHideMode();
         };
 
@@ -312,6 +317,7 @@ public partial class DockWindow : Window
             _windowTracker.DockItemsChanged -= OnDockItemsChanged;
             _windowTracker.ActiveWindowChanged -= OnActiveWindowChanged;
             _systemInfo.StatusUpdated -= OnSystemStatusUpdated;
+            _hardwareStats.StatsUpdated -= OnHardwareStatsUpdated;
             _configService.ConfigChanged -= OnConfigChanged;
             ReleaseBottomAppBar();
         };
@@ -587,6 +593,14 @@ public partial class DockWindow : Window
         StatusIslandInnerRim.CornerRadius = new CornerRadius(Math.Max(2, radius - 1));
         StatusIslandBackdrop.Height = baseSize + 18;
         BottomStatusIslandContainer.Visibility = (_configService.Config.ShowBottomStatusIsland && hasRoomForIsland)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        // Match the Bottom-Left Fluent Hardware Telemetry Island's exact height & radius!
+        StatsIslandBackdrop.CornerRadius = new CornerRadius(radius);
+        StatsIslandInnerRim.CornerRadius = new CornerRadius(Math.Max(2, radius - 1));
+        StatsIslandBackdrop.Height = baseSize + 18;
+        BottomStatsIslandContainer.Visibility = (_configService.Config.ShowBottomStatsWidget && hasRoomForIsland)
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -1318,6 +1332,11 @@ public partial class DockWindow : Window
                 _configService.Config.ShowBottomStatusIsland = !_configService.Config.ShowBottomStatusIsland;
                 _configService.Save();
             }),
+            new(_configService.Config.ShowBottomStatsWidget ? "Ocultar Widget CPU / RAM / GPU" : "Mostrar Widget CPU / RAM / GPU", () =>
+            {
+                _configService.Config.ShowBottomStatsWidget = !_configService.Config.ShowBottomStatsWidget;
+                _configService.Save();
+            }),
             new(_configService.Config.ShowDockAppLauncher ? "Ocultar Cajón de Aplicaciones" : "Mostrar Cajón de Aplicaciones", () =>
             {
                 _configService.Config.ShowDockAppLauncher = !_configService.Config.ShowDockAppLauncher;
@@ -1343,12 +1362,12 @@ public partial class DockWindow : Window
     }
 
     /// <summary>
-    /// Keeps the Dock centered while there is room, and automatically shifts it smoothly LEFT
-    /// whenever it gets within 14px of the Bottom-Right Status Island so they NEVER touch or overlap!
+    /// Keeps the Dock centered while there is room, and smoothly shifts it into the open gap
+    /// whenever it gets within 14px of either the Bottom-Left Telemetry Island or the Bottom-Right Status Island!
     /// </summary>
     private void UpdateDockCollisionShift()
     {
-        if (BottomStatusIslandContainer.Visibility != Visibility.Visible || RootGrid.ActualWidth <= 0)
+        if (RootGrid.ActualWidth <= 0)
         {
             DockShiftTransform.X = 0;
             return;
@@ -1356,27 +1375,41 @@ public partial class DockWindow : Window
 
         double screenW = RootGrid.ActualWidth;
         double dockW = DockSlideContainer.ActualWidth;
-        double islandW = BottomStatusIslandContainer.ActualWidth;
-        if (dockW <= 0 || islandW <= 0)
+        if (dockW <= 0)
         {
             DockShiftTransform.X = 0;
             return;
         }
 
-        const double islandRightMargin = 10.0;
+        const double edgeMargin = 10.0;
         const double minGap = 14.0;
-        const double minLeftEdge = 10.0;
 
-        double islandLeft = screenW - islandRightMargin - islandW;
-        double maxDockRight = islandLeft - minGap;
-        double centeredDockRight = (screenW + dockW) / 2.0;
+        bool hasLeft = BottomStatsIslandContainer.Visibility == Visibility.Visible && BottomStatsIslandContainer.ActualWidth > 0;
+        bool hasRight = BottomStatusIslandContainer.Visibility == Visibility.Visible && BottomStatusIslandContainer.ActualWidth > 0;
 
-        if (centeredDockRight > maxDockRight)
+        double minDockLeft = hasLeft ? (edgeMargin + BottomStatsIslandContainer.ActualWidth + minGap) : edgeMargin;
+        double maxDockRight = hasRight ? (screenW - edgeMargin - BottomStatusIslandContainer.ActualWidth - minGap) : (screenW - edgeMargin);
+
+        double centeredLeft = (screenW - dockW) / 2.0;
+        double centeredRight = centeredLeft + dockW;
+
+        if (centeredRight > maxDockRight && centeredLeft >= minDockLeft)
         {
-            double overlap = centeredDockRight - maxDockRight;
-            double centeredDockLeft = (screenW - dockW) / 2.0;
-            double maxShiftLeft = Math.Max(0, centeredDockLeft - minLeftEdge);
+            double overlap = centeredRight - maxDockRight;
+            double maxShiftLeft = Math.Max(0, centeredLeft - minDockLeft);
             DockShiftTransform.X = -Math.Min(overlap, maxShiftLeft);
+        }
+        else if (centeredLeft < minDockLeft && centeredRight <= maxDockRight)
+        {
+            double overlap = minDockLeft - centeredLeft;
+            double maxShiftRight = Math.Max(0, maxDockRight - centeredRight);
+            DockShiftTransform.X = Math.Min(overlap, maxShiftRight);
+        }
+        else if (centeredRight > maxDockRight && centeredLeft < minDockLeft)
+        {
+            // Both sides tight -> center neatly in the available gap between left & right islands
+            double gapCenter = (minDockLeft + maxDockRight) / 2.0;
+            DockShiftTransform.X = gapCenter - screenW / 2.0;
         }
         else
         {
@@ -1856,6 +1889,82 @@ public partial class DockWindow : Window
         };
         AutoHideTransform.BeginAnimation(TranslateTransform.YProperty, anim);
         IslandAutoHideTransform.BeginAnimation(TranslateTransform.YProperty, anim);
+        StatsAutoHideTransform.BeginAnimation(TranslateTransform.YProperty, anim);
+    }
+
+    // --- BOTTOM-LEFT FLUENT HARDWARE TELEMETRY ISLAND ---
+
+    private void OnHardwareStatsUpdated(HardwareStatsSnapshot snap)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            StatsCpuText.Text = $"{snap.CpuPercent}%";
+            UpdateMiniTelemetryBar(StatsCpuBar, snap.CpuPercent, 34, WpfColor.FromRgb(0x60, 0xCD, 0xFF));
+
+            StatsRamText.Text = $"{snap.RamPercent}%";
+            UpdateMiniTelemetryBar(StatsRamBar, snap.RamPercent, 36, WpfColor.FromRgb(0xA7, 0x8B, 0xFA));
+
+            StatsGpuText.Text = snap.HasGpuData ? $"{snap.GpuPercent}%" : "—";
+            UpdateMiniTelemetryBar(StatsGpuBar, snap.GpuPercent, 34, WpfColor.FromRgb(0x34, 0xD3, 0x99));
+
+            string ramGb = snap.RamTotalGb > 0 ? $" ({snap.RamUsedGb:0.1}/{snap.RamTotalGb:0.0} GB)" : "";
+            string gpuPart = snap.HasGpuData ? $"  ·  GPU {snap.GpuPercent}%" : "";
+            StatsIslandBtn.ToolTip = $"CPU {snap.CpuPercent}%  ·  RAM {snap.RamPercent}%{ramGb}{gpuPart}  ·  ↓ {HardwareStatsService.FormatSpeed(snap.NetDownBytesPerSec)} (clic para detalles)";
+        });
+    }
+
+    private static void UpdateMiniTelemetryBar(Border bar, int pct, double maxWidth, WpfColor normalColor)
+    {
+        bar.Width = Math.Max(3, maxWidth * Math.Clamp(pct, 0, 100) / 100.0);
+        if (pct >= 85)
+            bar.SetResourceReference(Border.BackgroundProperty, "DangerBrush");
+        else if (pct >= 65)
+            bar.Background = new SolidColorBrush(WpfColor.FromRgb(0xFB, 0xBF, 0x24));
+        else
+            bar.Background = new SolidColorBrush(normalColor);
+    }
+
+    private void StatsIsland_Click(object sender, RoutedEventArgs e)
+    {
+        bool wasSame = _activeIslandFlyout is SystemStatsFlyoutWindow && _activeIslandFlyout.IsLoaded;
+        CloseActiveIslandFlyout();
+        if (wasSame) return;
+
+        var pt = StatsIslandBtn.PointToScreen(new WpfPoint(StatsIslandBtn.ActualWidth / 2.0, 0));
+
+        var flyout = new SystemStatsFlyoutWindow(_hardwareStats, _targetScreen, (int)Math.Round(pt.X), GetIslandTopPhysY(), anchorAbove: true);
+        flyout.Closed += (_, _) =>
+        {
+            if (_activeIslandFlyout == flyout) _activeIslandFlyout = null;
+        };
+        _activeIslandFlyout = flyout;
+        flyout.Show();
+        flyout.Activate();
+    }
+
+    private void StatsIsland_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseWindowPreview();
+
+        var ptScreen = PointToScreen(e.GetPosition(this));
+        var entries = new List<PopupMenuEntry>
+        {
+            new("Ver gráficas detalladas", () => StatsIsland_Click(this, new RoutedEventArgs())),
+            new("Administrador de tareas", () => WindowTrackerService.LaunchApp("taskmgr.exe"), "Ctrl+Shift+Esc"),
+            new("Monitor de recursos", () => WindowTrackerService.LaunchApp("resmon.exe")),
+            PopupMenuEntry.Separator,
+            new("Ocultar Widget CPU / RAM / GPU", () =>
+            {
+                _configService.Config.ShowBottomStatsWidget = false;
+                _configService.Save();
+            }),
+            new("Configuración de WinFlow...", () => SettingsRequested?.Invoke())
+        };
+
+        var menu = new MacPopupMenuWindow(entries, _themeService, _targetScreen, (int)Math.Round(ptScreen.X), GetIslandTopPhysY(), anchorAbovePoint: true);
+        menu.Show();
+        menu.Activate();
     }
 
     // --- BOTTOM-RIGHT FLUENT STATUS ISLAND HANDLERS ---

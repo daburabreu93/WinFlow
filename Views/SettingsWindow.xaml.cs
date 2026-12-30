@@ -50,6 +50,7 @@ public partial class SettingsWindow : Window
         HideTaskbarCheck.IsChecked = cfg.HideWindowsTaskbar;
         ShowTopBarCheck.IsChecked = cfg.ShowTopBar;
         ShowBottomIslandCheck.IsChecked = cfg.ShowBottomStatusIsland;
+        ShowBottomStatsCheck.IsChecked = cfg.ShowBottomStatsWidget;
         ShowOnAllMonitorsCheck.IsChecked = cfg.ShowOnAllMonitors;
         StartWithWindowsCheck.IsChecked = cfg.StartWithWindows;
         MagnificationCheck.IsChecked = cfg.DockMagnification;
@@ -105,6 +106,7 @@ public partial class SettingsWindow : Window
         cfg.HideWindowsTaskbar = HideTaskbarCheck.IsChecked == true;
         cfg.ShowTopBar = ShowTopBarCheck.IsChecked == true;
         cfg.ShowBottomStatusIsland = ShowBottomIslandCheck.IsChecked == true;
+        cfg.ShowBottomStatsWidget = ShowBottomStatsCheck.IsChecked == true;
         cfg.ShowOnAllMonitors = ShowOnAllMonitorsCheck.IsChecked == true;
         cfg.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         cfg.DockMagnification = MagnificationCheck.IsChecked == true;

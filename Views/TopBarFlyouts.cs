@@ -1961,3 +1961,295 @@ public class InputLanguageFlyoutWindow : TopBarFlyoutBase
     }
 }
 
+/// <summary>
+/// Sleek Windows 11 Fluent Hardware Performance Flyout (CPU, RAM, GPU + live sparklines & Network throughput).
+/// </summary>
+public class SystemStatsFlyoutWindow : TopBarFlyoutBase
+{
+    private readonly HardwareStatsService _statsService;
+
+    private readonly TextBlock _cpuPctText;
+    private readonly TextBlock _cpuSubText;
+    private readonly Border _cpuBarFill;
+    private readonly System.Windows.Shapes.Polyline _cpuSparkline;
+
+    private readonly TextBlock _ramPctText;
+    private readonly TextBlock _ramSubText;
+    private readonly Border _ramBarFill;
+    private readonly System.Windows.Shapes.Polyline _ramSparkline;
+
+    private readonly TextBlock _gpuPctText;
+    private readonly TextBlock _gpuSubText;
+    private readonly Border _gpuBarFill;
+    private readonly System.Windows.Shapes.Polyline _gpuSparkline;
+
+    private readonly TextBlock _netDownText;
+    private readonly TextBlock _netUpText;
+
+    private const double SparkWidth = 266;
+    private const double SparkHeight = 28;
+    private const double BarMaxWidth = 266;
+
+    public SystemStatsFlyoutWindow(
+        HardwareStatsService statsService,
+        System.Windows.Forms.Screen screen,
+        int anchorPhysX,
+        int anchorPhysY,
+        bool anchorAbove = true)
+        : base(336, screen, anchorPhysX, anchorPhysY, anchorAbove, alignCenterX: true)
+    {
+        _statsService = statsService;
+        _statsService.ForceActive = true;
+
+        // Header
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var title = new TextBlock
+        {
+            Text = "Rendimiento del sistema",
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        header.Children.Add(title);
+
+        var liveBadge = new Border
+        {
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(6, 2, 6, 2),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        liveBadge.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+        var liveTxt = new TextBlock { Text = "En vivo", FontSize = 10, FontWeight = FontWeights.SemiBold };
+        liveTxt.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+        liveBadge.Child = liveTxt;
+        DockPanel.SetDock(liveBadge, Dock.Right);
+        header.Children.Add(liveBadge);
+        BodyStack.Children.Add(header);
+
+        // CPU Card
+        var (cpuCard, cpuPct, cpuSub, cpuBar, cpuSpark) = BuildMetricCard("Procesador (CPU)", "#60CDFF");
+        _cpuPctText = cpuPct;
+        _cpuSubText = cpuSub;
+        _cpuBarFill = cpuBar;
+        _cpuSparkline = cpuSpark;
+        BodyStack.Children.Add(cpuCard);
+
+        // RAM Card
+        var (ramCard, ramPct, ramSub, ramBar, ramSpark) = BuildMetricCard("Memoria (RAM)", "#A78BFA");
+        _ramPctText = ramPct;
+        _ramSubText = ramSub;
+        _ramBarFill = ramBar;
+        _ramSparkline = ramSpark;
+        BodyStack.Children.Add(ramCard);
+
+        // GPU Card
+        var (gpuCard, gpuPct, gpuSub, gpuBar, gpuSpark) = BuildMetricCard("Gráficos (GPU)", "#34D399");
+        _gpuPctText = gpuPct;
+        _gpuSubText = gpuSub;
+        _gpuBarFill = gpuBar;
+        _gpuSparkline = gpuSpark;
+        BodyStack.Children.Add(gpuCard);
+
+        // Network Throughput Compact Card
+        var netCard = new Border
+        {
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(11, 8, 11, 8),
+            Margin = new Thickness(0, 0, 0, 2),
+            BorderThickness = new Thickness(1)
+        };
+        netCard.SetResourceReference(Border.BackgroundProperty, "CardBackgroundBrush");
+        netCard.SetResourceReference(Border.BorderBrushProperty, "PopupBorderBrush");
+
+        var netGrid = new Grid();
+        netGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        netGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
+        netGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var downStack = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        var downLbl = new TextBlock { Text = "↓ Descarga", FontSize = 10.5, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        downLbl.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        _netDownText = new TextBlock { Text = "0 KB/s", FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        _netDownText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        downStack.Children.Add(downLbl);
+        downStack.Children.Add(_netDownText);
+        Grid.SetColumn(downStack, 0);
+        netGrid.Children.Add(downStack);
+
+        var netSep = new Border { Width = 1, Height = 24, VerticalAlignment = VerticalAlignment.Center };
+        netSep.SetResourceReference(Border.BackgroundProperty, "DividerBrush");
+        Grid.SetColumn(netSep, 1);
+        netGrid.Children.Add(netSep);
+
+        var upStack = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        var upLbl = new TextBlock { Text = "↑ Subida", FontSize = 10.5, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        upLbl.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        _netUpText = new TextBlock { Text = "0 KB/s", FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        _netUpText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        upStack.Children.Add(upLbl);
+        upStack.Children.Add(_netUpText);
+        Grid.SetColumn(upStack, 2);
+        netGrid.Children.Add(upStack);
+
+        netCard.Child = netGrid;
+        BodyStack.Children.Add(netCard);
+
+        BodyStack.Children.Add(MakeDivider());
+        BodyStack.Children.Add(MakeFooterLink("Abrir Administrador de tareas  →", () => OpenSettingsUri("taskmgr.exe")));
+        BodyStack.Children.Add(MakeFooterLink("Abrir Monitor de recursos  →", () => OpenSettingsUri("resmon.exe")));
+
+        _statsService.StatsUpdated += OnStatsUpdated;
+        Closed += (_, _) =>
+        {
+            _statsService.StatsUpdated -= OnStatsUpdated;
+            _statsService.ForceActive = false;
+        };
+
+        ApplySnapshot(_statsService.Current);
+        _ = _statsService.PollAsync();
+    }
+
+    private void OnStatsUpdated(HardwareStatsSnapshot snap)
+    {
+        Dispatcher.BeginInvoke(() => ApplySnapshot(snap));
+    }
+
+    private void ApplySnapshot(HardwareStatsSnapshot s)
+    {
+        _cpuPctText.Text = $"{s.CpuPercent}%";
+        _cpuSubText.Text = $"{s.CpuName} · {s.LogicalCores} hilos";
+        UpdateBar(_cpuBarFill, s.CpuPercent, "#60CDFF");
+        UpdateSparkline(_cpuSparkline, s.CpuHistory);
+
+        _ramPctText.Text = $"{s.RamPercent}%";
+        double availGb = Math.Max(0, s.RamTotalGb - s.RamUsedGb);
+        _ramSubText.Text = s.RamTotalGb > 0
+            ? $"{s.RamUsedGb:0.1} / {s.RamTotalGb:0.1} GB  (Libre: {availGb:0.1} GB)"
+            : "Leyendo memoria...";
+        UpdateBar(_ramBarFill, s.RamPercent, "#A78BFA");
+        UpdateSparkline(_ramSparkline, s.RamHistory);
+
+        _gpuPctText.Text = s.HasGpuData ? $"{s.GpuPercent}%" : "—";
+        _gpuSubText.Text = string.IsNullOrWhiteSpace(s.GpuName) ? "Motor 3D" : s.GpuName;
+        UpdateBar(_gpuBarFill, s.GpuPercent, "#34D399");
+        UpdateSparkline(_gpuSparkline, s.GpuHistory);
+
+        _netDownText.Text = HardwareStatsService.FormatSpeed(s.NetDownBytesPerSec);
+        _netUpText.Text = HardwareStatsService.FormatSpeed(s.NetUpBytesPerSec);
+    }
+
+    private static void UpdateBar(Border fill, int pct, string normalHex)
+    {
+        fill.Width = Math.Max(4, BarMaxWidth * Math.Clamp(pct, 0, 100) / 100.0);
+        if (pct >= 85)
+            fill.SetResourceReference(Border.BackgroundProperty, "DangerBrush");
+        else if (pct >= 65)
+            fill.Background = new SolidColorBrush(WpfColor.FromRgb(0xFB, 0xBF, 0x24));
+        else
+            fill.Background = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(normalHex));
+    }
+
+    private static void UpdateSparkline(System.Windows.Shapes.Polyline line, double[] history)
+    {
+        var pts = new PointCollection();
+        if (history is null || history.Length == 0)
+        {
+            line.Points = pts;
+            return;
+        }
+
+        int n = history.Length;
+        double step = n > 1 ? SparkWidth / (n - 1) : SparkWidth;
+        for (int i = 0; i < n; i++)
+        {
+            double x = i * step;
+            double y = SparkHeight - (Math.Clamp(history[i], 0, 100) / 100.0 * (SparkHeight - 4)) - 2;
+            pts.Add(new System.Windows.Point(x, y));
+        }
+        line.Points = pts;
+    }
+
+    private static (Border Card, TextBlock Pct, TextBlock Sub, Border BarFill, System.Windows.Shapes.Polyline Spark) BuildMetricCard(string label, string strokeHex)
+    {
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(11, 9, 11, 9),
+            Margin = new Thickness(0, 0, 0, 8),
+            BorderThickness = new Thickness(1)
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "PopupBorderBrush");
+
+        var stack = new StackPanel();
+
+        var topRow = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+        var pctTb = new TextBlock
+        {
+            Text = "0%",
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        pctTb.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        DockPanel.SetDock(pctTb, Dock.Right);
+        topRow.Children.Add(pctTb);
+
+        var lblTb = new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        lblTb.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+        topRow.Children.Add(lblTb);
+        stack.Children.Add(topRow);
+
+        var subTb = new TextBlock
+        {
+            Text = "Midiendo...",
+            FontSize = 10.5,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        subTb.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        stack.Children.Add(subTb);
+
+        var barTrack = new Border
+        {
+            Height = 5,
+            CornerRadius = new CornerRadius(2.5),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        barTrack.SetResourceReference(Border.BackgroundProperty, "SliderTrackBrush");
+        var barFill = new Border
+        {
+            Height = 5,
+            Width = 6,
+            CornerRadius = new CornerRadius(2.5),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+            Background = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(strokeHex))
+        };
+        barTrack.Child = barFill;
+        stack.Children.Add(barTrack);
+
+        var sparkCanvas = new Canvas { Width = SparkWidth, Height = SparkHeight, ClipToBounds = true };
+        var spark = new System.Windows.Shapes.Polyline
+        {
+            Stroke = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(strokeHex)),
+            StrokeThickness = 1.6,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Opacity = 0.88
+        };
+        sparkCanvas.Children.Add(spark);
+        stack.Children.Add(sparkCanvas);
+
+        card.Child = stack;
+        return (card, pctTb, subTb, barFill, spark);
+    }
+}
+

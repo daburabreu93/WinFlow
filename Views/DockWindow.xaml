@@ -58,6 +58,121 @@
             </Border>
         </Canvas>
 
+        <!-- BOTTOM-LEFT: Subtle Matching Fluent Hardware Telemetry Island (CPU, RAM, GPU) -->
+        <Grid x:Name="BottomStatsIslandContainer"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Bottom"
+              Margin="10,0,0,6"
+              MouseRightButtonUp="StatsIsland_MouseRightButtonUp"
+              SizeChanged="DockOrIsland_SizeChanged">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="StatsAutoHideTransform" Y="0"/>
+            </Grid.RenderTransform>
+
+            <Border x:Name="StatsIslandBackdrop"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource DockOuterBorderBrush}"
+                    Background="{DynamicResource DockBackgroundBrush}"
+                    Padding="0">
+                <Border x:Name="StatsIslandInnerRim"
+                        CornerRadius="9"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource DockInnerHighlightBrush}"
+                        Padding="5,0,5,0">
+                    <Button x:Name="StatsIslandBtn"
+                            Style="{StaticResource IslandButtonStyle}"
+                            Padding="7,4"
+                            ToolTip="Rendimiento del sistema (clic para gráficas en vivo)"
+                            Click="StatsIsland_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- CPU Mini Metric -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13" Margin="0,0,5,0" VerticalAlignment="Center" Opacity="0.88">
+                                    <Canvas Width="20" Height="20">
+                                        <Border Canvas.Left="4" Canvas.Top="4" Width="12" Height="12" CornerRadius="2.5"
+                                                BorderBrush="{DynamicResource PrimaryTextBrush}" BorderThickness="1.6"/>
+                                        <Border Canvas.Left="7.5" Canvas.Top="7.5" Width="5" Height="5" CornerRadius="1"
+                                                Background="{DynamicResource AccentBrush}"/>
+                                        <Line X1="7" Y1="1.5" X2="7" Y2="4" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"/>
+                                        <Line X1="13" Y1="1.5" X2="13" Y2="4" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"/>
+                                        <Line X1="7" Y1="16" X2="7" Y2="18.5" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                        <Line X1="13" Y1="16" X2="13" Y2="18.5" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                        <Line X1="1.5" Y1="7" X2="4" Y2="7" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"/>
+                                        <Line X1="1.5" Y1="13" X2="4" Y2="13" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"/>
+                                        <Line X1="16" Y1="7" X2="18.5" Y2="7" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                        <Line X1="16" Y1="13" X2="18.5" Y2="13" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <StackPanel VerticalAlignment="Center" Width="34">
+                                    <DockPanel>
+                                        <TextBlock Text="CPU" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StatsCpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </DockPanel>
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                        <Border x:Name="StatsCpuBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#60CDFF"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Width="1" Height="22" Margin="9,0,9,0" Background="{DynamicResource DividerBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+
+                            <!-- RAM Mini Metric -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13" Margin="0,0,5,0" VerticalAlignment="Center" Opacity="0.88">
+                                    <Canvas Width="20" Height="20">
+                                        <Border Canvas.Left="2" Canvas.Top="5" Width="16" Height="9" CornerRadius="2"
+                                                BorderBrush="{DynamicResource PrimaryTextBrush}" BorderThickness="1.6"/>
+                                        <Border Canvas.Left="5.2" Canvas.Top="7.6" Width="2.6" Height="3.8" CornerRadius="0.5" Background="#A78BFA"/>
+                                        <Border Canvas.Left="9.2" Canvas.Top="7.6" Width="2.6" Height="3.8" CornerRadius="0.5" Background="#A78BFA"/>
+                                        <Border Canvas.Left="13.2" Canvas.Top="7.6" Width="2.6" Height="3.8" CornerRadius="0.5" Background="#A78BFA"/>
+                                        <Line X1="5" Y1="14" X2="5" Y2="17" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                        <Line X1="10" Y1="14" X2="10" Y2="17" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                        <Line X1="15" Y1="14" X2="15" Y2="17" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <StackPanel VerticalAlignment="Center" Width="36">
+                                    <DockPanel>
+                                        <TextBlock Text="RAM" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StatsRamText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </DockPanel>
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                        <Border x:Name="StatsRamBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#A78BFA"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Width="1" Height="22" Margin="9,0,9,0" Background="{DynamicResource DividerBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+
+                            <!-- GPU Mini Metric -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13" Margin="0,0,5,0" VerticalAlignment="Center" Opacity="0.88">
+                                    <Canvas Width="20" Height="20">
+                                        <Border Canvas.Left="2" Canvas.Top="4.5" Width="16" Height="11" CornerRadius="2.2"
+                                                BorderBrush="{DynamicResource PrimaryTextBrush}" BorderThickness="1.6"/>
+                                        <Ellipse Canvas.Left="5.2" Canvas.Top="7.2" Width="5.5" Height="5.5"
+                                                 Stroke="#34D399" StrokeThickness="1.6"/>
+                                        <Line X1="13" Y1="7.5" X2="15.5" Y2="7.5" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Line X1="13" Y1="10" X2="15.5" Y2="10" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Line X1="13" Y1="12.5" X2="15.5" Y2="12.5" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <StackPanel VerticalAlignment="Center" Width="34">
+                                    <DockPanel>
+                                        <TextBlock Text="GPU" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StatsGpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    </DockPanel>
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                        <Border x:Name="StatsGpuBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#34D399"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                </Border>
+            </Border>
+        </Grid>
+
         <!-- CENTER: Main Fluent Dock -->
         <Grid x:Name="DockSlideContainer"
               HorizontalAlignment="Center"
