@@ -104,12 +104,12 @@
                                         <Line X1="16" Y1="13" X2="18.5" Y2="13" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
                                     </Canvas>
                                 </Viewbox>
-                                <StackPanel VerticalAlignment="Center" Width="34">
+                                <StackPanel VerticalAlignment="Center" Width="52">
                                     <DockPanel>
-                                        <TextBlock Text="CPU" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="StatsCpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock x:Name="StatsCpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" Margin="4,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock Text="CPU" FontSize="9" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                     </DockPanel>
-                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,3,0,0" Background="{DynamicResource SliderTrackBrush}">
                                         <Border x:Name="StatsCpuBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#60CDFF"/>
                                     </Border>
                                 </StackPanel>
@@ -131,12 +131,12 @@
                                         <Line X1="15" Y1="14" X2="15" Y2="17" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeEndLineCap="Round"/>
                                     </Canvas>
                                 </Viewbox>
-                                <StackPanel VerticalAlignment="Center" Width="36">
+                                <StackPanel VerticalAlignment="Center" Width="54">
                                     <DockPanel>
-                                        <TextBlock Text="RAM" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="StatsRamText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock x:Name="StatsRamText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" Margin="4,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock Text="RAM" FontSize="9" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                     </DockPanel>
-                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,3,0,0" Background="{DynamicResource SliderTrackBrush}">
                                         <Border x:Name="StatsRamBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#A78BFA"/>
                                     </Border>
                                 </StackPanel>
@@ -157,12 +157,12 @@
                                         <Line X1="13" Y1="12.5" X2="15.5" Y2="12.5" Stroke="{DynamicResource PrimaryTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                     </Canvas>
                                 </Viewbox>
-                                <StackPanel VerticalAlignment="Center" Width="34">
+                                <StackPanel VerticalAlignment="Center" Width="52">
                                     <DockPanel>
-                                        <TextBlock Text="GPU" FontSize="8.5" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="StatsGpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock x:Name="StatsGpuText" Text="0%" FontSize="10.5" FontWeight="SemiBold" DockPanel.Dock="Right" Margin="4,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        <TextBlock Text="GPU" FontSize="9" FontWeight="Medium" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                     </DockPanel>
-                                    <Border Height="3" CornerRadius="1.5" Margin="0,2.5,0,0" Background="{DynamicResource SliderTrackBrush}">
+                                    <Border Height="3" CornerRadius="1.5" Margin="0,3,0,0" Background="{DynamicResource SliderTrackBrush}">
                                         <Border x:Name="StatsGpuBar" Height="3" Width="4" CornerRadius="1.5" HorizontalAlignment="Left" Background="#34D399"/>
                                     </Border>
                                 </StackPanel>

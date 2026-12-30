@@ -1899,13 +1899,13 @@ public partial class DockWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             StatsCpuText.Text = $"{snap.CpuPercent}%";
-            UpdateMiniTelemetryBar(StatsCpuBar, snap.CpuPercent, 34, WpfColor.FromRgb(0x60, 0xCD, 0xFF));
+            UpdateMiniTelemetryBar(StatsCpuBar, snap.CpuPercent, 52, WpfColor.FromRgb(0x60, 0xCD, 0xFF));
 
             StatsRamText.Text = $"{snap.RamPercent}%";
-            UpdateMiniTelemetryBar(StatsRamBar, snap.RamPercent, 36, WpfColor.FromRgb(0xA7, 0x8B, 0xFA));
+            UpdateMiniTelemetryBar(StatsRamBar, snap.RamPercent, 54, WpfColor.FromRgb(0xA7, 0x8B, 0xFA));
 
             StatsGpuText.Text = snap.HasGpuData ? $"{snap.GpuPercent}%" : "—";
-            UpdateMiniTelemetryBar(StatsGpuBar, snap.GpuPercent, 34, WpfColor.FromRgb(0x34, 0xD3, 0x99));
+            UpdateMiniTelemetryBar(StatsGpuBar, snap.GpuPercent, 52, WpfColor.FromRgb(0x34, 0xD3, 0x99));
 
             string ramGb = snap.RamTotalGb > 0 ? $" ({snap.RamUsedGb:0.1}/{snap.RamTotalGb:0.0} GB)" : "";
             string gpuPart = snap.HasGpuData ? $"  ·  GPU {snap.GpuPercent}%" : "";
